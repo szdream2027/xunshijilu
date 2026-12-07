@@ -595,7 +595,19 @@
     <p class="view-desc">到每个点位检查后，点该行「拍照上传」拍现场照片——照片选好的一刻，实际完毕时间自动记下；再选巡视状态，有异常在「异常记录」栏写清楚。打卡内容自动保存在本机浏览器里，关掉页面再打开还在；26 个点位查完，在表下方的「巡视人总签名」签一个名，再点「导出完整记录（含照片）」生成记录文件发给队长即可。</p>
     <div class="patrol-bar">
       <label>巡视人姓名
-        <input type="text" id="inspectorName" placeholder="如：吴华吉" autocomplete="off" />
+        <select id="inspectorName">
+          <option value="">请选择巡视人</option>
+          <option value="吴华吉">吴华吉</option>
+          <option value="张永吉">张永吉</option>
+          <option value="唐晓君">唐晓君</option>
+          <option value="曾宪安">曾宪安</option>
+          <option value="刘凯">刘凯</option>
+          <option value="罗煜">罗煜</option>
+          <option value="郑子豪">郑子豪</option>
+          <option value="黄天翔">黄天翔</option>
+          <option value="阳建顺">阳建顺</option>
+          <option value="郭锦城">郭锦城</option>
+        </select>
       </label>
       <label>班次
         <select id="shiftSel">
@@ -1149,7 +1161,7 @@ function restoreState(){
     }
   });
 }
-document.getElementById("inspectorName").addEventListener("input", saveState);
+document.getElementById("inspectorName").addEventListener("change", saveState);
 document.getElementById("shiftSel").addEventListener("change", saveState);
 document.getElementById("roundSel").addEventListener("change", saveState);
 idbOpen(function(db){
