@@ -589,9 +589,9 @@
   <div class="hero-in">
     <span class="route-tag">安保消防队 · 巡视工作</span>
     <h1>安保消防队巡视工作</h1>
-    <p class="sub">A/B/C 三条巡视线路：C 线 26 个点位已就绪，现场拍照打卡；A、B 线详细点位与照片待补充，收到资料后补上。</p>
+    <p class="sub">A/B/C 三条巡视线路：A 线 10 个点位、C 线 26 个点位已就绪，现场拍照打卡；B 线详细点位与照片待补充，收到资料后补上。</p>
     <div class="hero-stats">
-      <div class="hstat"><b>待补充</b><span>A线 · 外围设施</span></div>
+      <div class="hstat"><b>10</b><span>A线 · 外围设施</span></div>
       <div class="hstat"><b>待补充</b><span>B线 · 主变锅炉</span></div>
       <div class="hstat"><b>26</b><span>C线 · 巡视点位</span></div>
       <div class="hstat"><b>5 轮</b><span>每班 · 每条线路</span></div>
@@ -1678,8 +1678,9 @@ lightbox.addEventListener("click", function(e){ if (e.target === lightbox) close
     if (!panels[key]) return;
     if ((key === "A" || key === "C") && typeof setActiveLine === "function") setActiveLine(key);
     Object.keys(panels).forEach(function(k){
-      if (panels[k]) panels[k].classList.toggle("active", k === key);
+      if (panels[k]) panels[k].classList.remove("active");
     });
+    if (panels[key]) panels[key].classList.add("active");
     switchBtns.forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-line-switch") === key);
     });
