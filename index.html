@@ -65,11 +65,8 @@
   .hero .route-tag b{ color:var(--amber-hi); font-size:16px; letter-spacing:.04em; }
   .hero h1{
     font-family:"Noto Serif SC", serif; font-weight:900;
-    font-size:clamp(25px, 4.6vw, 40px); line-height:1.25; margin:16px 0 8px;
+    font-size:clamp(25px, 4.6vw, 40px); line-height:1.25; margin:16px 0 8px; text-align:center;
     color:#f4f2ec; letter-spacing:.01em;
-  }
-  .hero h1::after{
-    content:""; display:block; width:64px; height:4px; background:var(--amber); margin-top:14px;
   }
   .hero p.sub{ margin:0; color:var(--ink2); font-size:15px; max-width:46em; }
   .hero-stats{ display:flex; flex-wrap:wrap; gap:0; margin-top:20px; border:1px solid var(--line); background:rgba(0,0,0,.25); }
@@ -558,7 +555,7 @@
   .export-guide h3{ margin:0 0 10px; font-size:17px; font-weight:900; color:#f4f2ec; }
   .export-guide p{ margin:0 0 10px; font-size:14.5px; line-height:1.8; color:var(--ink2); }
   .export-guide p:last-child{ margin-bottom:0; }
-  .line-cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:8px; }
+  .line-cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:36px; margin:56px auto 0; justify-content:center; }
   .line-card{
     display:flex; flex-direction:column; gap:10px; text-align:left;
     background:var(--surface); border:1px solid var(--line2); border-radius:6px;
