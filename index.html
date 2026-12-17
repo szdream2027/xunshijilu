@@ -582,6 +582,17 @@
   .placeholder-note p{ margin:8px 0 0; }
   .empty-sec-head{ font-size:17px; font-weight:900; color:#f4f2ec; margin:22px 0 6px; padding-left:12px; border-left:4px solid var(--amber); }
   .empty-sec{ color:var(--ink2); font-size:14.5px; margin:0 0 8px; padding-left:16px; }
+
+  /* 巡视人下拉大头照 */
+  .inspector-picker{ position:relative; display:inline-block; }
+  .inspector-btn{ display:flex; align-items:center; gap:10px; min-width:190px; padding:6px 12px 6px 6px; background:var(--surface); color:var(--ink); border:1px solid var(--line2); border-radius:8px; font-size:15px; cursor:pointer; }
+  .inspector-btn .avatar, .inspector-item .avatar{ width:38px; height:38px; border-radius:50%; object-fit:cover; flex:none; display:inline-flex; align-items:center; justify-content:center; background:var(--amber-dim); color:#fff; font-size:15px; font-weight:700; overflow:hidden; }
+  .inspector-btn .avatar img, .inspector-item .avatar img{ width:100%; height:100%; object-fit:cover; }
+  .inspector-list{ position:absolute; left:0; top:calc(100% + 6px); z-index:60; min-width:230px; max-height:70vh; overflow:auto; background:var(--surface); border:1px solid var(--line2); border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.45); padding:6px; display:none; }
+  .inspector-list.open{ display:block; }
+  .inspector-item{ display:flex; align-items:center; gap:12px; width:100%; padding:7px 10px; background:none; border:none; color:var(--ink); font-size:16px; text-align:left; border-radius:8px; cursor:pointer; }
+  .inspector-item:hover, .inspector-item.sel{ background:rgba(245,164,0,.14); }
+  .inspector-item .avatar{ width:46px; height:46px; font-size:17px; }
 </style>
 </head>
 <body>
@@ -1384,7 +1395,55 @@ document.getElementById("exportBtn").addEventListener("click", function(){
     "<tbody>" + rowsHtml + "</tbody></table>" +
     "<div class='sigline'>巡视人总签名：" + (roundSig ? "<img class='sg' src='" + roundSig + "' alt='巡视人总签名' />" : "（未签名）") + "</div>" +
     "<div class='foot'>本记录由巡视打卡页面导出，现场照片、实际完毕时间与巡视人总签名均包含在本文件内。</div>" +
-    "</body></html>";
+    "
+<script>
+(function(){
+  var PHOTOS = {}; /* 队员大头照：姓名 -> base64 图片，照片到位后填入 */
+  var sel = document.getElementById("inspectorName");
+  if(!sel) return;
+  sel.style.display = "none";
+  var wrap = document.createElement("span"); wrap.className = "inspector-picker";
+  var btn = document.createElement("button"); btn.type = "button"; btn.className = "inspector-btn";
+  var list = document.createElement("div"); list.className = "inspector-list";
+  function avatar(name){
+    var a = document.createElement("span"); a.className = "avatar";
+    if(name && PHOTOS[name]){ var img = document.createElement("img"); img.src = PHOTOS[name]; img.alt = name; a.appendChild(img); }
+    else a.textContent = name ? name.charAt(0) : "?";
+    return a;
+  }
+  function renderBtn(){
+    btn.innerHTML = "";
+    btn.appendChild(avatar(sel.value));
+    var t = document.createElement("span"); t.textContent = sel.value || "请选择巡视人"; btn.appendChild(t);
+    var c = document.createElement("span"); c.textContent = "▾"; btn.appendChild(c);
+  }
+  Array.prototype.forEach.call(sel.options, function(opt){
+    if(!opt.value) return;
+    var item = document.createElement("button"); item.type = "button"; item.className = "inspector-item";
+    item.appendChild(avatar(opt.value));
+    var t = document.createElement("span"); t.textContent = opt.value; item.appendChild(t);
+    item.addEventListener("click", function(){
+      sel.value = opt.value;
+      sel.dispatchEvent(new Event("change", {bubbles:true}));
+      list.classList.remove("open"); renderBtn(); markSel();
+    });
+    item.dataset.name = opt.value;
+    list.appendChild(item);
+  });
+  function markSel(){
+    Array.prototype.forEach.call(list.children, function(it){ it.classList.toggle("sel", it.dataset.name === sel.value); });
+  }
+  btn.addEventListener("click", function(e){ e.stopPropagation(); list.classList.toggle("open"); markSel(); });
+  document.addEventListener("click", function(){ list.classList.remove("open"); });
+  sel.addEventListener("change", renderBtn);
+  wrap.appendChild(btn); wrap.appendChild(list);
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  renderBtn();
+  /* 数据恢复后同步显示 */
+  setInterval(function(){ if(btn.dataset.v !== sel.value){ btn.dataset.v = sel.value; renderBtn(); } }, 800);
+})();
+</script>
+</body></html>";
   downloadBlob(new Blob([doc], { type:"text/html;charset=utf-8" }),
     "路线" + activeLine + "巡视记录-" + m.date + "-" + m.shift + m.round + ".html");
 });
