@@ -1370,9 +1370,9 @@ document.getElementById("exportBtn").addEventListener("click", function(){
     rowsHtml += "<tr>" +
       "<td class='num'>" + p.n + "</td>" +
       "<td><b>" + esc(p.name) + "</b><br><span class='z'>" + esc(zoneOf(p.n).name) + "</span></td>" +
-      "<td>" + (c.photo ? esc(c.status || "正常") : "未打卡") + "</td>" +
+      "<td class='phc'>" + (c.photo ? esc(c.status || "正常") : "未打卡") + "</td>" +
       "<td>" + (c.note ? esc(c.note) : "—") + "</td>" +
-      "<td>" + (c.photo ? "<img class='ph' src='" + c.photo + "' alt='点位 " + p.n + " 现场照片' />" : "—") + "</td>" +
+      "<td class='phc'>" + (c.photo ? "<img class='ph' src='" + c.photo + "' alt='点位 " + p.n + " 现场照片' />" : "—") + "</td>" +
       "<td class='tm'>" + (td ? fmtDate(td) + "<br>" + fmtTime(td) : "—") + "</td>" +
       "</tr>";
   });
@@ -1380,13 +1380,13 @@ document.getElementById("exportBtn").addEventListener("click", function(){
   var doc = "<!doctype html>\n<html lang='zh-CN'><head><meta charset='utf-8' />" +
     "<meta name='viewport' content='width=device-width, initial-scale=1' />" +
     "<title>路线" + activeLine + "巡视记录 " + m.date + " " + m.shift + m.round + "</title>" +
-    "<style>body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:24px;color:#1a1d20;background:#fff}" +
-    "h1{font-size:20px;margin:0 0 6px}.meta{font-size:14px;color:#444;margin-bottom:4px;line-height:1.7}" +
-    ".meta b{color:#000}table{border-collapse:collapse;width:100%;margin-top:14px;font-size:13.5px}" +
-    "th,td{border:1px solid #bbb;padding:7px 8px;vertical-align:top;text-align:left}" +
-    "th{background:#f0f0f0}td.num{text-align:center;font-weight:700;width:36px}" +
+    "<style>body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:14px;color:#1a1d20;background:#fff}" +
+    "h1{font-size:18px;margin:0 0 4px}.meta{font-size:13px;color:#444;margin-bottom:2px;line-height:1.5}" +
+    ".meta b{color:#000}table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}" +
+    "th,td{border:1px solid #bbb;padding:3px 6px;vertical-align:middle;text-align:left;line-height:1.35}" +
+    "th{background:#f0f0f0;padding:4px 6px}td.num{text-align:center;font-weight:700;width:30px}td.phc{padding:0;width:250px}" +
     ".z{color:#666;font-size:12px}.note{color:#b33}.tm{white-space:nowrap;font-family:monospace}" +
-    "img.ph{width:200px;max-width:38vw;display:block}img.sg{height:46px;background:#fff;display:block}" +
+    "img.ph{width:100%;height:100%;min-height:120px;object-fit:cover;display:block}img.sg{height:46px;background:#fff;display:block}" +
     ".foot{margin-top:14px;font-size:12.5px;color:#777}.sigline{margin-top:16px;font-size:14px}</style></head><body>" +
     "<h1>安保消防队发电厂设备与区域巡视记录表 · 路线 " + activeLine + "</h1>" +
     "<div class='meta'>巡视日期：<b>" + esc(m.date) + "</b>　班次：<b>" + esc(m.shift) + "</b>　轮次：<b>" + esc(m.round) + "</b>　巡视人：<b>" + esc(m.name || "（未填）") + "</b></div>" +
