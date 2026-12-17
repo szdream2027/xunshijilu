@@ -591,49 +591,30 @@
 
 <header class="hero">
   <div class="hero-in">
-    <span class="route-tag">安保消防队 · 巡视工作</span>
     <h1>安保消防队巡视工作</h1>
-    <p class="sub">A/B/C 三条巡视线路全部已就绪：A 线 10 个点位、B 线 16 个点位、C 线 26 个点位，现场拍照打卡。</p>
-    <div class="hero-stats">
-      <div class="hstat"><b>10</b><span>A线 · 外围设施</span></div>
-      <div class="hstat"><b>16</b><span>B线 · #5#6机组区域</span></div>
-      <div class="hstat"><b>26</b><span>C线 · #9#10机组区域</span></div>
-      <div class="hstat"><b>5 轮</b><span>每班 · 每条线路</span></div>
-      <div class="hstat"><b>45 轮</b><span>每天三线合计</span></div>
-      <div class="hstat"><b>约 50 分钟</b><span>每轮三线接力</span></div>
-    </div>
-    <div class="line-switch" role="navigation" aria-label="线路切换">
-      <span class="line-switch-label">线路：</span>
-      <button class="line-tab active" type="button" data-line-switch="home">全部线路</button>
-      <button class="line-tab" type="button" data-line-switch="A">A线</button>
-      <button class="line-tab" type="button" data-line-switch="B">B线</button>
-      <button class="line-tab" type="button" data-line-switch="C">C线</button>
-    </div>
   </div>
 </header>
 
 <div class="wrap">
   <section id="line-home" class="line-panel active">
-  <h2 class="view-head">选择巡视线路</h2>
-  <p class="view-desc">点一张卡进入那条线。A 线（10 个点位）、B 线（16 个点位）、C 线（26 个点位）全部已就绪，可直接看点位标准、现场拍照打卡。</p>
   <div class="line-cards">
     <button class="line-card ready" type="button" data-line-open="A">
       <span class="line-card-tag">A线</span>
       <span class="line-card-name">A线 · 外围设施</span>
       <span class="line-card-route">门岗→4号门→停车场→水泵房→燃气管道→调压站→门岗</span>
-      <span class="line-card-meta"><span>点位数：10</span><span class="status-badge ready">已就绪</span></span>
+      <span class="line-card-meta"><span>点位数：10</span></span>
     </button>
     <button class="line-card ready" type="button" data-line-open="B">
       <span class="line-card-tag">B线</span>
       <span class="line-card-name">B线 · #5#6机组区域</span>
       <span class="line-card-route">门岗→#6主变→#5燃机检修场地→#3炉→#10主变→氨水罐区→#6机→#5机厂房→门岗</span>
-      <span class="line-card-meta"><span>点位数：16</span><span class="status-badge ready">已就绪</span></span>
+      <span class="line-card-meta"><span>点位数：16</span></span>
     </button>
     <button class="line-card ready" type="button" data-line-open="C">
       <span class="line-card-tag">C线</span>
       <span class="line-card-name">C线 · #9#10机组区域</span>
       <span class="line-card-route">门岗→5号主变→网控室（外）→8/10/9号机厂房→9号主变→3号厂高变→8号主变→板房→门岗</span>
-      <span class="line-card-meta"><span>点位数：26</span><span class="status-badge ready">已就绪</span></span>
+      <span class="line-card-meta"><span>点位数：26</span></span>
     </button>
   </div>
 </section>
@@ -641,6 +622,7 @@
 
 
 <div id="line-c" class="line-panel">
+<button class="line-tab" type="button" data-line-switch="home" style="margin:14px 0">← 返回全部线路</button>
 <nav class="tabs" aria-label="视图切换">
     <div class="tabs-in" id="tabs"><button class="tab active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>首页</span></button><button class="tab" data-view="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13.5" width="18" height="7" rx="1.5"/></svg><span>卡片墙</span></button><button class="tab" data-view="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9.5h18M3 15h18M9.5 4v16M16 4v16"/></svg><span>记录表</span></button></div>
     <p class="view-note" id="viewNote"><b>流程图</b>：适合跟着走、新人带教——顺序就是巡视顺序。</p>
