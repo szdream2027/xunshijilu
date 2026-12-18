@@ -1414,7 +1414,7 @@ document.getElementById("exportBtn").addEventListener("click", function(){
     "<h1>安保消防队发电厂设备与区域巡视记录表 · 路线 " + activeLine + "</h1>" +
     "<div class='meta'>巡视日期：<b>" + esc(m.date) + "</b>　班次：<b>" + esc(m.shift) + "</b>　轮次：<b>" + esc(m.round) + "</b>　巡视人：<b>" + esc(m.name || "（未填）") + "</b></div>" +
     "<div class='meta'>完成打卡：<b>" + done + " / " + POINTS.length + "</b>　导出时间：" + fmtDate(now) + " " + fmtTime(now) + "</div>" +
-    "<table><colgroup><col style='width:34px'><col style='width:17%'><col style='width:62px'><col style='width:13%'><col><col style='width:104px'></colgroup><thead><tr><th>序号</th><th>设备 / 区域名称</th><th>巡视状态</th><th>异常记录</th><th>现场照片</th><th>实际完毕时间</th></tr></thead>" +
+    "<table><colgroup><col style='width:34px'><col style='width:20%'><col style='width:62px'><col style='width:16%'><col style='width:38%'><col style='width:104px'></colgroup><thead><tr><th>序号</th><th>设备 / 区域名称</th><th>巡视状态</th><th>异常记录</th><th>现场照片</th><th>实际完毕时间</th></tr></thead>" +
     "<tbody>" + rowsHtml + "</tbody></table>" +
     "<div class='sigline'>巡视人总签名：" + (roundSig ? "<img class='sg' src='" + roundSig + "' alt='巡视人总签名' />" : "（未签名）") + "</div>" +
     "<div class='foot'>本记录由巡视打卡页面导出，现场照片、实际完毕时间与巡视人总签名均包含在本文件内。</div>" +
