@@ -433,6 +433,9 @@
   .patrol-progress{ margin-left:auto; text-align:right; }
   .patrol-progress b{ display:block; font-size:22px; color:var(--amber-hi); font-family:"SF Mono", ui-monospace, monospace; line-height:1.1; }
   .patrol-progress span{ font-size:12px; color:var(--ink2); letter-spacing:.1em; }
+  .round-hint{ margin:-6px 0 14px; font-size:13.5px; color:var(--ink2); line-height:1.7; }
+  .round-hint b{ color:var(--amber-hi); }
+  .round-hint .cur{ color:#141414; background:var(--amber); border-radius:3px; padding:1px 6px; font-weight:700; }
   .patrol-actions{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; align-items:center; }
   .btn{
     border:1px solid var(--line2); background:var(--surface2); color:var(--ink);
@@ -696,6 +699,7 @@
       </label>
       <div class="patrol-progress"><b id="progressNum">0 / 26</b><span>已完成打卡</span></div>
     </div>
+    <div class="round-hint" id="roundHint"></div>
     <div class="patrol-actions">
       <button class="btn" id="exportBtn" type="button">导出完整记录（含照片）</button>
       <button class="btn" id="exportLiteBtn" type="button">导出小文件版（微信可发）</button>
@@ -1749,6 +1753,27 @@ lightbox.addEventListener("click", function(e){ if (e.target === lightbox) close
   /* 数据恢复后同步显示 */
   setInterval(function(){ if(btn.dataset.v !== sel.value){ btn.dataset.v = sel.value; renderBtn(); } }, 800);
 })();
+
+/* 半点巡视时间提示 */
+var ROUND_TIMES = {
+  "白班":[["08:30","A线"],["09:30","B线"],["10:30","C线"],["12:30","A线"],["13:30","B线"],["14:30","C线"]],
+  "中班":[["16:30","A线"],["18:30","B线"],["19:30","C线"],["20:30","A线"],["21:30","B线"],["22:30","C线"]],
+  "夜班":[["00:30","A线"],["01:30","B线"],["02:30","C线"],["03:30","A线"],["04:30","B线"],["05:30","C线"]]
+};
+function renderRoundHint(){
+  var shift = document.getElementById("shiftSel").value;
+  var round = document.getElementById("roundSel").value;
+  var items = ROUND_TIMES[shift] || [];
+  var parts = items.map(function(it, i){
+    var label = it[0] + " " + it[1];
+    return ("第" + (i+1) + "轮" === round) ? "<span class='cur'>" + label + "</span>" : label;
+  });
+  document.getElementById("roundHint").innerHTML =
+    "<b>" + shift + "巡视（半点出发）</b>：" + parts.join(" · ");
+}
+document.getElementById("shiftSel").addEventListener("change", renderRoundHint);
+document.getElementById("roundSel").addEventListener("change", renderRoundHint);
+renderRoundHint();
 </script>
 </body>
 </html>
