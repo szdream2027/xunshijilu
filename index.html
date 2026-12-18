@@ -695,7 +695,7 @@
         </select>
       </label>
       <label>巡视日期
-        <input type="text" id="patrolDate" readonly />
+        <input type="date" id="patrolDate" />
       </label>
       <div class="patrol-progress"><b id="progressNum">0 / 26</b><span>已完成打卡</span></div>
     </div>
@@ -1338,6 +1338,7 @@ function restoreState(){
 document.getElementById("inspectorName").addEventListener("change", saveState);
 document.getElementById("shiftSel").addEventListener("change", saveState);
 document.getElementById("roundSel").addEventListener("change", saveState);
+document.getElementById("patrolDate").addEventListener("change", saveState);
 idbOpen(function(db){
   idb = db; idbReady = true;
   if (!db){
