@@ -720,7 +720,6 @@
     <div class="patrol-actions">
       <button class="btn" id="exportBtn" type="button">导出完整记录（含照片）</button>
       <button class="btn" id="exportLiteBtn" type="button">导出小文件版（微信可发）</button>
-      <button class="btn" id="exportImgBtn" type="button">导出图片（微信长按转发）</button>
       <button class="btn" id="exportCsvBtn" type="button">导出表格（CSV）</button>
       <button class="btn" id="clearBtn" type="button">清空本次打卡</button>
       <span class="hint">打卡自动保存在本机浏览器，关掉页面再打开还在。<span id="saveStatus"></span></span>
@@ -1797,87 +1796,5 @@ setTimeout(renderRoundHint, 800);
 setTimeout(renderRoundHint, 2000);
 </script>
 
-<script>
-/* 微信导出图片：微信内置浏览器不能下载文件，生成记录长图供长按保存/转发 */
-(function(){
-  var btn=document.getElementById('exportImgBtn'); if(!btn) return;
-  btn.addEventListener('click', function(){
-    var m=patrolMeta();
-    var W=1080, pad=28, rowH=236, headH=150, colH=44;
-    var cols=[56,210,92,240,300,110]; // 序号 名称 状态 异常 照片 时间 (sum+pad*2=1064)
-    var perImg=8, groups=[];
-    for(var i=0;i<POINTS.length;i+=perImg) groups.push(POINTS.slice(i,i+perImg));
-    btn.disabled=true; btn.textContent='正在生成图片…';
-    var imgs={};
-    var pending=POINTS.filter(function(p){return CHECKINS[p.n]&&CHECKINS[p.n].photo;}).length;
-    function draw(){
-      var urls=groups.map(function(g,gi){
-        var H=headH+colH+g.length*rowH+90;
-        var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-        var x=cv.getContext('2d');
-        x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
-        x.fillStyle='#111'; x.font='bold 34px sans-serif';
-        x.fillText('安保消防队巡视记录表 · 路线'+activeLine+(groups.length>1?'（'+(gi+1)+'/'+groups.length+'）':''),pad,52);
-        x.font='26px sans-serif'; x.fillStyle='#333';
-        var done=POINTS.filter(function(p){return CHECKINS[p.n]&&CHECKINS[p.n].photo;}).length;
-        x.fillText('日期 '+m.date+'　'+m.shift+' '+m.round+'　巡视人 '+(m.name||'未填')+'　完成 '+done+'/'+POINTS.length,pad,98);
-        var y=headH, cx=pad;
-        var heads=['序号','设备/区域','状态','异常记录','现场照片','完毕时间'];
-        x.font='bold 24px sans-serif';
-        heads.forEach(function(h,ci){ x.fillStyle='#f0f0f0'; x.fillRect(cx,y,cols[ci],colH);
-          x.strokeStyle='#bbb'; x.strokeRect(cx,y,cols[ci],colH);
-          x.fillStyle='#111'; x.fillText(h,cx+8,y+31); cx+=cols[ci]; });
-        y+=colH;
-        x.font='24px sans-serif';
-        g.forEach(function(p){
-          var c=CHECKINS[p.n]||{}, cx2=pad;
-          function cell(w,fn){ x.strokeStyle='#bbb'; x.strokeRect(cx2,y,w,rowH); fn(cx2); cx2+=w; }
-          cell(cols[0],function(px){ x.fillStyle='#111'; x.font='bold 28px sans-serif'; x.fillText(p.n,px+14,y+rowH/2+10); x.font='24px sans-serif'; });
-          cell(cols[1],function(px){ x.fillStyle='#111'; wrap(x,p.name,px+8,y+36,cols[1]-16,30,4);
-            x.fillStyle='#777'; x.font='21px sans-serif'; wrap(x,zoneOf(p.n).name,px+8,y+rowH-58,cols[1]-16,26,2); x.font='24px sans-serif'; });
-          cell(cols[2],function(px){ x.fillStyle=c.photo?(c.status==='异常'?'#c00':'#111'):'#999';
-            x.fillText(c.photo?(c.status||'正常'):'未打卡',px+10,y+rowH/2+9); });
-          cell(cols[3],function(px){ x.fillStyle='#111'; wrap(x,c.note||'—',px+8,y+36,cols[3]-16,30,6); });
-          cell(cols[4],function(px){ var im=imgs[p.n];
-            if(im){ var iw=cols[4], ih=rowH, s=Math.max(iw/im.width,ih/im.height);
-              x.save(); x.beginPath(); x.rect(px,y,iw,ih); x.clip();
-              x.drawImage(im,px+(iw-im.width*s)/2,y+(ih-im.height*s)/2,im.width*s,im.height*s); x.restore();
-            } else { x.fillStyle='#999'; x.fillText('—',px+14,y+rowH/2); } });
-          cell(cols[5],function(px){ x.fillStyle='#111'; x.font='22px monospace';
-            if(c.time){ var d=new Date(c.time); x.fillText(fmtDate(d).slice(5),px+6,y+rowH/2-6); x.fillText(fmtTime(d),px+6,y+rowH/2+28); }
-            else x.fillText('—',px+14,y+rowH/2);
-            x.font='24px sans-serif'; });
-          y+=rowH;
-        });
-        x.fillStyle='#555'; x.font='24px sans-serif';
-        x.fillText('巡视人总签名：'+(roundSig?'见末图':'（未签名）'),pad,y+48);
-        if(gi===groups.length-1 && roundSig && imgs.__sig){
-          x.drawImage(imgs.__sig,pad+190,y+8,220,64);
-        }
-        return cv.toDataURL('image/jpeg',0.85);
-      });
-      var ov=document.createElement('div');
-      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;overflow:auto;padding:16px;box-sizing:border-box';
-      ov.innerHTML='<div style="color:#fff;font-size:17px;line-height:1.6;margin-bottom:12px">巡视记录图片已生成（共'+urls.length+'张）。<b>长按图片</b>可保存到相册或转发到工作群。看完点右上角关闭。</div>'+
-        '<button style="position:fixed;top:12px;right:12px;font-size:20px;padding:6px 14px;border-radius:6px;border:0;background:#f5a623;color:#111;font-weight:700;z-index:10000">关闭</button>'+
-        urls.map(function(u){return '<img src="'+u+'" style="width:100%;display:block;margin-bottom:14px;border-radius:4px">';}).join('');
-      ov.querySelector('button').onclick=function(){ document.body.removeChild(ov); };
-      document.body.appendChild(ov);
-      btn.disabled=false; btn.textContent='导出图片（微信长按转发）';
-    }
-    function wrap(x,text,px,py,maxW,lh,maxLines){
-      var line='',lines=0;
-      for(var i=0;i<text.length;i++){ var t=line+text[i];
-        if(x.measureText(t).width>maxW && line){ x.fillText(line,px,py); py+=lh; line=text[i]; if(++lines>=maxLines) return; }
-        else line=t; }
-      if(line) x.fillText(line,px,py);
-    }
-    if(roundSig){ pending++; var si=new Image(); si.onload=si.onerror=function(){ imgs.__sig=si; if(--pending===0) draw(); }; si.src=roundSig; }
-    if(!pending){ draw(); return; }
-    POINTS.forEach(function(p){ var c=CHECKINS[p.n]; if(!c||!c.photo) return;
-      var im=new Image(); im.onload=im.onerror=function(){ imgs[p.n]=im; if(--pending===0) draw(); }; im.src=c.photo; });
-  });
-})();
-</script>
 </body>
 </html>
