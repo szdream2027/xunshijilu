@@ -640,7 +640,7 @@
     <div class="home">
       <div class="home-emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-width="2"/></svg></div>
       <h2 class="home-title" id="homeTitle">路线 C 巡视</h2>
-      <p class="home-intro" id="homeIntro">26 个点位 · 每班 5 轮 · 现场拍照打卡，异常随手记</p>
+      <p class="home-intro" id="homeIntro">26 个点位 · 每班 2 轮 · 现场拍照打卡，异常随手记</p>
       <div class="home-btns">
         <button class="btn primary home-btn" data-goto="cards" type="button">查看点位标准</button>
         <button class="btn primary home-btn" data-goto="table" type="button">开始巡视打卡</button>
@@ -1483,11 +1483,11 @@ document.getElementById("clearBtn").addEventListener("click", function(){
 
 /* ---------- A/C 双线切换：共用界面机器，数据集与 IndexedDB 键独立 ---------- */
 var LINE_META = {
-  C: { title:"路线 C 巡视", intro:"26 个点位 · 每班 5 轮 · 现场拍照打卡，异常随手记",
+  C: { title:"路线 C 巡视", intro:"26 个点位 · 每班 2 轮 · 现场拍照打卡，异常随手记",
        footer:"内容来源：《安保消防队发电厂设备与区域巡视记录表》路线 C（26 个点位，标准逐字未改）· 设备照片来自《C线沿线设备图集》，按编号一↔1、二↔2……与点位一一对应 · 巡视轮次与时间为现行接力排班口径" },
-  A: { title:"路线 A 巡视", intro:"10 个点位 · 每班 5 轮 · 现场拍照打卡，异常随手记",
+  A: { title:"路线 A 巡视", intro:"10 个点位 · 每班 2 轮 · 现场拍照打卡，异常随手记",
        footer:"内容来源：《安保消防队发电厂设备与区域巡视记录表》路线 A（10 个点位）· 设备照片来自《A线沿线设备图集》，按编号一↔1、二↔2……与点位一一对应 · 巡视轮次与时间为现行接力排班口径" },
-  B: { title:"路线 B 巡视", intro:"16 个点位 · 每班 5 轮 · 现场拍照打卡，异常随手记",
+  B: { title:"路线 B 巡视", intro:"16 个点位 · 每班 2 轮 · 现场拍照打卡，异常随手记",
        footer:"内容来源：《安保消防队发电厂设备与区域巡视记录表》路线 B（16 个点位）· 设备照片与点位一一对应 · 巡视轮次与时间为现行接力排班口径" }
 };
 function setActiveLine(key){
