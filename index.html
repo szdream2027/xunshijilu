@@ -1482,112 +1482,7 @@ document.getElementById("exportBtn").addEventListener("click", function(){
     "<tbody>" + rowsHtml + "</tbody></table>" +
     "<div class='sigline'>巡视人总签名：" + (roundSig ? "<img class='sg' src='" + roundSig + "' alt='巡视人总签名' />" : "（未签名）") + "</div>" +
     "<div class='foot'>本记录由巡视打卡页面导出，现场照片、实际完毕时间与巡视人总签名均包含在本文件内。</div>" +
-    "
-<script>
-/* ===== 弹性顺序出发栏目（预览版） =====
-   规则：每班两个周期，每周期 A/B/C 各一次、顺序任选；出发节点只管时间，不管线路。
-   完成判断（简单可靠）：读本机三线各自的打卡记录（原 IndexedDB 键不变），
-   某线全部点位都有照片，且打卡时间落在当前周期窗口内（窗口前后各放宽45分钟），即视为本周期已完成。
-   局限：每线本机只存最近一轮记录；开始下一周期同一线后，上一周期完成状态不再显示（不影响当前周期判断）。 */
-(function(){
-  var FLEX = {
-    "白班":{start:8*60, end:16*60, cycles:[[8*60+35,9*60+40,10*60+40],[12*60+45,13*60+55,15*60+5]], next:"中班"},
-    "中班":{start:16*60, end:24*60, cycles:[[16*60+25,18*60+5,19*60+15],[20*60+25,21*60+35,22*60+45]], next:"夜班"},
-    "夜班":{start:0, end:8*60, cycles:[[45,115,185],[255,325,395]], next:"白班"}
-  };
-  var TOTALS = {A:10,B:16,C:26};
-
-  function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),x=m%60;return (h<10?"0":"")+h+":"+(x<10?"0":"")+x;}
-  function shiftOf(now){var h=now.getHours();return (h>=8&&h<16)?"白班":(h>=16?"中班":"夜班");}
-  function recordFor(line){
-    if(line===window.activeLine && typeof snapshotState==="function"){
-      try{return snapshotState();}catch(e){}
-    }
-    return (window.lineCache && window.lineCache[line]) || null;
-  }
-  function cycleWindow(shift,cycle){
-    var f=FLEX[shift];
-    if(cycle===1) return [f.cycles[0][0]-45, f.cycles[1][0]];
-    return [f.cycles[1][0]-45, f.end];
-  }
-  function lineDone(line,shift,cycle,now){
-    var rec=recordFor(line);
-    if(!rec||!rec.checkins) return false;
-    var total=TOTALS[line], done=0, times=[];
-    for(var k in rec.checkins){
-      var c=rec.checkins[k];
-      if(c&&c.photo){done++; if(c.time) times.push(new Date(c.time).getTime());}
-    }
-    if(done<total||!times.length) return false;
-    var win=cycleWindow(shift,cycle);
-    var base=new Date(now); base.setHours(0,0,0,0);
-    var lo=base.getTime()+win[0]*60000, hi=base.getTime()+win[1]*60000+45*60000;
-    var inside=0;
-    times.forEach(function(t){if(t>=lo&&t<=hi)inside++;});
-    return inside>=Math.ceil(times.length*0.8);
-  }
-  function compute(now){
-    var shift=shiftOf(now), f=FLEX[shift];
-    var mins=now.getHours()*60+now.getMinutes();
-    var cycle = mins < f.cycles[1][0] ? 1 : 2;
-    var done=[], todo=[];
-    ["A","B","C"].forEach(function(L){ (lineDone(L,shift,cycle,now)?done:todo).push(L); });
-    var targetMin, targetLabel, allDone=false;
-    if(todo.length){
-      targetMin=f.cycles[cycle-1][done.length];
-      targetLabel=shift+"周期"+(cycle===1?"一":"二");
-    }else{
-      allDone=true;
-      if(cycle===1){targetMin=f.cycles[1][0]; targetLabel=shift+"周期二";}
-      else{targetMin=FLEX[f.next].cycles[0][0]; targetLabel=f.next+"周期一";}
-    }
-    var diff=mins-targetMin;
-    if(allDone && diff>0) diff-=1440; /* 下一班次在明天 */
-    var state = diff<0 ? "wait" : (diff<10 ? "due" : "over");
-    if(allDone) state="wait";
-    return {shift:shift,cycle:cycle,done:done,todo:todo,targetMin:targetMin,targetLabel:targetLabel,diff:diff,state:state,allDone:allDone};
-  }
-  function nowDate(){ return new Date(); }
-  function chips(info){
-    return ["A","B","C"].map(function(L){
-      var d=info.done.indexOf(L)>=0;
-      return '<span class="flex-chip '+(d?"done":"todo")+'">'+L+'线 '+(d?"已完成":"未巡")+'</span>';
-    }).join("");
-  }
-  function render(){
-    var now=nowDate(), info=compute(now);
-    var stateTxt = info.state==="wait" ? "还有"+(-info.diff)+"分钟"
-                 : info.state==="due" ? "应该出发了" : "已超时"+info.diff+"分钟";
-    var main = info.allDone
-      ? info.shift+"周期"+(info.cycle===1?"一":"二")+"三线已完成"
-      : info.shift+"周期"+(info.cycle===1?"一":"二")+" · 还剩 "+info.todo.join("、")+" 线";
-    var sub = "下一出发 "+fmt(info.targetMin)+"（"+info.targetLabel+"）· 三线顺序任选";
-    var el=document.getElementById("flexColumn");
-    if(el){
-      el.innerHTML='<div class="fx-b '+(info.state==="wait"?"":info.state)+'"><div class="fx-left">'
-          +'<div class="fx-label">弹性顺序 · 出发提醒</div><div class="fx-main">'+main+'</div>'
-          +'<div class="flex-sub">'+sub+'</div><div class="flex-lines">'+chips(info)+'</div></div>'
-          +'<div class="fx-count"><div class="fx-num">'+(info.state==="wait"?-info.diff:info.diff)+'</div>'
-          +'<div class="fx-unit">'+(info.state==="wait"?"分钟后出发":info.state==="due"?"应该出发了":"分钟已超时")+'</div></div></div>';
-    }
-    var strip=document.getElementById("flexLineStrip");
-    if(strip){
-      var line=window.activeLine||"C", f=FLEX[info.shift];
-      function win(c){
-        var nodes=f.cycles[c-1].map(fmt).join(" / ");
-        var d=lineDone(line,info.shift,c,now);
-        return '<span class="win"><b>周期'+(c===1?"一":"二")+'窗口</b> '+nodes+' 任选一轮 · '
-          +'<span class="'+(d?"st-done":"st-todo")+'">'+line+'线'+(d?"已完成":"未巡")+'</span></span>';
-      }
-      strip.innerHTML="<b>"+info.shift+" · "+line+"线本班两个周期窗口</b>（三线顺序任选）<br>"+win(1)+win(2);
-    }
-  }
-  document.addEventListener("click",function(){setTimeout(render,60);});
-  render();
-  setInterval(render,20000);
-})();
-</script>
-</body></html>";
+    "</body></html>";
   downloadBlob(new Blob([doc], { type:"text/html;charset=utf-8" }),
     "路线" + activeLine + "巡视记录-" + m.date + "-" + m.shift + m.round + ".html");
 });
@@ -1965,5 +1860,109 @@ setTimeout(renderRoundHint, 800);
 setTimeout(renderRoundHint, 2000);
 </script>
 
+<script>
+/* ===== 弹性顺序出发栏目（预览版） =====
+   规则：每班两个周期，每周期 A/B/C 各一次、顺序任选；出发节点只管时间，不管线路。
+   完成判断（简单可靠）：读本机三线各自的打卡记录（原 IndexedDB 键不变），
+   某线全部点位都有照片，且打卡时间落在当前周期窗口内（窗口前后各放宽45分钟），即视为本周期已完成。
+   局限：每线本机只存最近一轮记录；开始下一周期同一线后，上一周期完成状态不再显示（不影响当前周期判断）。 */
+(function(){
+  var FLEX = {
+    "白班":{start:8*60, end:16*60, cycles:[[8*60+35,9*60+40,10*60+40],[12*60+45,13*60+55,15*60+5]], next:"中班"},
+    "中班":{start:16*60, end:24*60, cycles:[[16*60+25,18*60+5,19*60+15],[20*60+25,21*60+35,22*60+45]], next:"夜班"},
+    "夜班":{start:0, end:8*60, cycles:[[45,115,185],[255,325,395]], next:"白班"}
+  };
+  var TOTALS = {A:10,B:16,C:26};
+
+  function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),x=m%60;return (h<10?"0":"")+h+":"+(x<10?"0":"")+x;}
+  function shiftOf(now){var h=now.getHours();return (h>=8&&h<16)?"白班":(h>=16?"中班":"夜班");}
+  function recordFor(line){
+    if(line===window.activeLine && typeof snapshotState==="function"){
+      try{return snapshotState();}catch(e){}
+    }
+    return (window.lineCache && window.lineCache[line]) || null;
+  }
+  function cycleWindow(shift,cycle){
+    var f=FLEX[shift];
+    if(cycle===1) return [f.cycles[0][0]-45, f.cycles[1][0]];
+    return [f.cycles[1][0]-45, f.end];
+  }
+  function lineDone(line,shift,cycle,now){
+    var rec=recordFor(line);
+    if(!rec||!rec.checkins) return false;
+    var total=TOTALS[line], done=0, times=[];
+    for(var k in rec.checkins){
+      var c=rec.checkins[k];
+      if(c&&c.photo){done++; if(c.time) times.push(new Date(c.time).getTime());}
+    }
+    if(done<total||!times.length) return false;
+    var win=cycleWindow(shift,cycle);
+    var base=new Date(now); base.setHours(0,0,0,0);
+    var lo=base.getTime()+win[0]*60000, hi=base.getTime()+win[1]*60000+45*60000;
+    var inside=0;
+    times.forEach(function(t){if(t>=lo&&t<=hi)inside++;});
+    return inside>=Math.ceil(times.length*0.8);
+  }
+  function compute(now){
+    var shift=shiftOf(now), f=FLEX[shift];
+    var mins=now.getHours()*60+now.getMinutes();
+    var cycle = mins < f.cycles[1][0] ? 1 : 2;
+    var done=[], todo=[];
+    ["A","B","C"].forEach(function(L){ (lineDone(L,shift,cycle,now)?done:todo).push(L); });
+    var targetMin, targetLabel, allDone=false;
+    if(todo.length){
+      targetMin=f.cycles[cycle-1][done.length];
+      targetLabel=shift+"周期"+(cycle===1?"一":"二");
+    }else{
+      allDone=true;
+      if(cycle===1){targetMin=f.cycles[1][0]; targetLabel=shift+"周期二";}
+      else{targetMin=FLEX[f.next].cycles[0][0]; targetLabel=f.next+"周期一";}
+    }
+    var diff=mins-targetMin;
+    if(allDone && diff>0) diff-=1440; /* 下一班次在明天 */
+    var state = diff<0 ? "wait" : (diff<10 ? "due" : "over");
+    if(allDone) state="wait";
+    return {shift:shift,cycle:cycle,done:done,todo:todo,targetMin:targetMin,targetLabel:targetLabel,diff:diff,state:state,allDone:allDone};
+  }
+  function nowDate(){ return new Date(); }
+  function chips(info){
+    return ["A","B","C"].map(function(L){
+      var d=info.done.indexOf(L)>=0;
+      return '<span class="flex-chip '+(d?"done":"todo")+'">'+L+'线 '+(d?"已完成":"未巡")+'</span>';
+    }).join("");
+  }
+  function render(){
+    var now=nowDate(), info=compute(now);
+    var stateTxt = info.state==="wait" ? "还有"+(-info.diff)+"分钟"
+                 : info.state==="due" ? "应该出发了" : "已超时"+info.diff+"分钟";
+    var main = info.allDone
+      ? info.shift+"周期"+(info.cycle===1?"一":"二")+"三线已完成"
+      : info.shift+"周期"+(info.cycle===1?"一":"二")+" · 还剩 "+info.todo.join("、")+" 线";
+    var sub = "下一出发 "+fmt(info.targetMin)+"（"+info.targetLabel+"）· 三线顺序任选";
+    var el=document.getElementById("flexColumn");
+    if(el){
+      el.innerHTML='<div class="fx-b '+(info.state==="wait"?"":info.state)+'"><div class="fx-left">'
+          +'<div class="fx-label">弹性顺序 · 出发提醒</div><div class="fx-main">'+main+'</div>'
+          +'<div class="flex-sub">'+sub+'</div><div class="flex-lines">'+chips(info)+'</div></div>'
+          +'<div class="fx-count"><div class="fx-num">'+(info.state==="wait"?-info.diff:info.diff)+'</div>'
+          +'<div class="fx-unit">'+(info.state==="wait"?"分钟后出发":info.state==="due"?"应该出发了":"分钟已超时")+'</div></div></div>';
+    }
+    var strip=document.getElementById("flexLineStrip");
+    if(strip){
+      var line=window.activeLine||"C", f=FLEX[info.shift];
+      function win(c){
+        var nodes=f.cycles[c-1].map(fmt).join(" / ");
+        var d=lineDone(line,info.shift,c,now);
+        return '<span class="win"><b>周期'+(c===1?"一":"二")+'窗口</b> '+nodes+' 任选一轮 · '
+          +'<span class="'+(d?"st-done":"st-todo")+'">'+line+'线'+(d?"已完成":"未巡")+'</span></span>';
+      }
+      strip.innerHTML="<b>"+info.shift+" · "+line+"线本班两个周期窗口</b>（三线顺序任选）<br>"+win(1)+win(2);
+    }
+  }
+  document.addEventListener("click",function(){setTimeout(render,60);});
+  render();
+  setInterval(render,20000);
+})();
+</script>
 </body>
 </html>
