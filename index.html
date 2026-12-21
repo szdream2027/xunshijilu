@@ -601,7 +601,7 @@
   .inspector-item:hover, .inspector-item.sel{ background:rgba(245,164,0,.14); }
   .inspector-item .avatar{ width:46px; height:46px; font-size:17px; }
 
-  /* ---------- 弹性顺序出发栏目（预览） ---------- */
+  /* ---------- 弹性顺序出发栏目 ---------- */
   .flex-wrap{max-width:980px;margin:30px auto 0}
   .flex-switch{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;flex-wrap:wrap}
   .flex-switch span{font-size:12.5px;color:var(--ink3);align-self:center}
@@ -626,6 +626,8 @@
   .fx-b{background:linear-gradient(120deg,#0f2c4d,#1b4f82);border-radius:14px;padding:17px 20px;color:#fff;display:flex;align-items:center;gap:16px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .fx-b.due{background:linear-gradient(120deg,#c2540a,#f97316)}
   .fx-b.over{background:linear-gradient(120deg,#991b1b,#dc2626)}
+  .fx-b.ing{background:linear-gradient(120deg,#14532d,#16a34a)}
+  .flex-chip.ing{background:rgba(255,255,255,.92);border-color:transparent;color:#14532d}
   .fx-b .fx-left{flex:1;min-width:0}.fx-b .fx-label{font-size:12px;letter-spacing:.18em;opacity:.78;font-weight:700}
   .fx-b .fx-main{font-size:22px;font-weight:900;margin-top:3px}
   .fx-b .flex-sub{opacity:.92}
@@ -662,7 +664,31 @@
   <div class="flex-wrap" id="flexWrap">
     <div id="flexColumn"></div>
   </div>
-  <div class="line-cards">
+  
+<style>
+#cloudPanel{max-width:980px;margin:14px auto;padding:14px;background:#fff;border:2px solid #1d4e89;border-radius:14px;font-family:sans-serif;color:#222}
+#cloudPanel h3{margin:0 0 8px;color:#1d4e89}
+#cloudPanel .row{margin:8px 0;line-height:2}
+#cloudPanel button{padding:6px 12px;margin:2px;border:1px solid #1d4e89;background:#eaf2fb;border-radius:8px;font-size:15px}
+#cloudPanel button.on{background:#1d4e89;color:#fff}
+#cloudPanel input{padding:7px 10px;border:1px solid #999;border-radius:8px;font-size:15px;width:150px}
+#cloudPanel table{width:100%;border-collapse:collapse;font-size:15px}
+#cloudPanel td,#cloudPanel th{border:1px solid #ccc;padding:6px;text-align:center}
+#myBanner{border-radius:12px;padding:14px;color:#fff;font-size:19px;font-weight:bold;margin:10px 0;background:#1d4e89}
+.st-wait{background:#1d4e89}.st-due{background:#e67e22}.st-over{background:#c0392b}.st-ing{background:#1e9e57}.st-done{background:#7f8c8d}
+.tag{display:inline-block;padding:2px 10px;border-radius:10px;color:#fff;font-size:13px}
+</style>
+<div id="cloudPanel">
+<h3>云端共享 · 接班分工</h3>
+<div class="row" id="codeRow">队内口令：<input id="teamCode" type="password" placeholder="首次输入一次"> <button id="saveCode">保存口令</button> <span id="syncState" style="color:#666;font-size:13px"></span></div>
+<div class="row">班次：<span id="shiftBtns"></span></div>
+<div class="row">当班队员（班长点选2-3人，班长不在时当班队员也可点选）：<span id="rosterBtns"></span></div>
+<div class="row">我是：<span id="meBtns"></span></div>
+<div id="myBanner">先选班次、当班队员和“我是谁”，再认领下面的时间点</div>
+<table><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"></tbody></table>
+<div class="row" style="color:#666;font-size:13px">队长看这张表就是全班分工和状态。照片不上传云端，只同步分工和进度；没网时先存本机，有网自动同步。</div>
+</div>
+<div class="line-cards">
     <button class="line-card ready" type="button" data-line-open="A">
       <span class="line-card-tag">A线</span>
       <span class="line-card-name">A线 · 外围设施</span>
@@ -1861,11 +1887,16 @@ setTimeout(renderRoundHint, 2000);
 </script>
 
 <script>
-/* ===== 弹性顺序出发栏目（预览版） =====
-   规则：每班两个周期，每周期 A/B/C 各一次、顺序任选；出发节点只管时间，不管线路。
-   完成判断（简单可靠）：读本机三线各自的打卡记录（原 IndexedDB 键不变），
-   某线全部点位都有照片，且打卡时间落在当前周期窗口内（窗口前后各放宽45分钟），即视为本周期已完成。
-   局限：每线本机只存最近一轮记录；开始下一周期同一线后，上一周期完成状态不再显示（不影响当前周期判断）。 */
+/* ===== 弹性顺序出发栏目（节点槽位版） =====
+   规则：每班6个出发节点=6个槽位（两周期各3个），周期内A/B/C顺序任选，一线完成只填一个槽位。
+   填槽条件：该线全部点位有照片，且第一张照片时间 >= 槽位节点前20分钟。
+   提前连巡：第二、三线第一张照片早于下一槽位节点前20分钟，不顶后面槽位，栏目继续按节点提醒。
+   迟到补巡：第一张照片晚于节点，归到最早未填的欠巡槽位。
+   欠巡不翻周期：周期一有槽位未填，目标一直是该槽位（红色超时），不因时钟到周期二而清零。
+   绿色巡视中：目标槽位已有线拍了第一张照片但未巡完，栏目变绿；整线完成填槽后切深蓝下一节点。
+   颜色：深蓝未到点 / 桔红到点未出发(0-9分钟) / 红色超时10分钟以上 / 绿色巡视中。
+   槽位填充状态存本机 localStorage（按日期+班次），避免下一周期同线记录覆盖后丢失上一周期完成状态；
+   首次加载无存档时按本机三线最近记录推导。 */
 (function(){
   var FLEX = {
     "白班":{start:8*60, end:16*60, cycles:[[8*60+35,9*60+40,10*60+40],[12*60+45,13*60+55,15*60+5]], next:"中班"},
@@ -1873,6 +1904,7 @@ setTimeout(renderRoundHint, 2000);
     "夜班":{start:0, end:8*60, cycles:[[45,115,185],[255,325,395]], next:"白班"}
   };
   var TOTALS = {A:10,B:16,C:26};
+  var EARLY = 20; /* 节点前宽限分钟 */
 
   function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),x=m%60;return (h<10?"0":"")+h+":"+(x<10?"0":"")+x;}
   function shiftOf(now){var h=now.getHours();return (h>=8&&h<16)?"白班":(h>=16?"中班":"夜班");}
@@ -1882,86 +1914,299 @@ setTimeout(renderRoundHint, 2000);
     }
     return (window.lineCache && window.lineCache[line]) || null;
   }
-  function cycleWindow(shift,cycle){
-    var f=FLEX[shift];
-    if(cycle===1) return [f.cycles[0][0]-45, f.cycles[1][0]];
-    return [f.cycles[1][0]-45, f.end];
-  }
-  function lineDone(line,shift,cycle,now){
-    var rec=recordFor(line);
-    if(!rec||!rec.checkins) return false;
-    var total=TOTALS[line], done=0, times=[];
+  /* 一条记录的照片数与第一张照片时间（分钟，相对当天0点；非当天返回null） */
+  function recInfo(rec,line,baseMs){
+    if(!rec||!rec.checkins) return null;
+    var count=0, first=null;
     for(var k in rec.checkins){
       var c=rec.checkins[k];
-      if(c&&c.photo){done++; if(c.time) times.push(new Date(c.time).getTime());}
+      if(c&&c.photo){
+        count++;
+        if(c.time){
+          var t=new Date(c.time).getTime();
+          if(!isNaN(t)&&(first===null||t<first)) first=t;
+        }
+      }
     }
-    if(done<total||!times.length) return false;
-    var win=cycleWindow(shift,cycle);
-    var base=new Date(now); base.setHours(0,0,0,0);
-    var lo=base.getTime()+win[0]*60000, hi=base.getTime()+win[1]*60000+45*60000;
-    var inside=0;
-    times.forEach(function(t){if(t>=lo&&t<=hi)inside++;});
-    return inside>=Math.ceil(times.length*0.8);
+    if(!count||first===null) return null;
+    return {line:line,count:count,total:TOTALS[line],
+            complete:count>=TOTALS[line],
+            firstMin:(first-baseMs)/60000, firstMs:first};
   }
-  function compute(now){
+  /* 纯计算：now=Date，records={A:rec,B:rec,C:rec}，filledPrev=已存档槽位数组(6)或null */
+  function compute(now,records,filledPrev){
     var shift=shiftOf(now), f=FLEX[shift];
-    var mins=now.getHours()*60+now.getMinutes();
-    var cycle = mins < f.cycles[1][0] ? 1 : 2;
-    var done=[], todo=[];
-    ["A","B","C"].forEach(function(L){ (lineDone(L,shift,cycle,now)?done:todo).push(L); });
-    var targetMin, targetLabel, allDone=false;
-    if(todo.length){
-      targetMin=f.cycles[cycle-1][done.length];
-      targetLabel=shift+"周期"+(cycle===1?"一":"二");
-    }else{
-      allDone=true;
-      if(cycle===1){targetMin=f.cycles[1][0]; targetLabel=shift+"周期二";}
-      else{targetMin=FLEX[f.next].cycles[0][0]; targetLabel=f.next+"周期一";}
+    var nodes=f.cycles[0].concat(f.cycles[1]);
+    var base=new Date(now); base.setHours(0,0,0,0);
+    var baseMs=base.getTime();
+    var nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+
+    var slots=[null,null,null,null,null,null];
+    if(filledPrev){
+      for(var i=0;i<6;i++){
+        var s=filledPrev[i];
+        if(s&&s.line&&typeof s.firstMin==="number") slots[i]={line:s.line,firstMin:s.firstMin};
+      }
     }
-    var diff=mins-targetMin;
-    if(allDone && diff>0) diff-=1440; /* 下一班次在明天 */
-    var state = diff<0 ? "wait" : (diff<10 ? "due" : "over");
+    function alreadyCounted(info){
+      for(var i=0;i<6;i++){
+        if(slots[i]&&slots[i].line===info.line&&Math.abs(slots[i].firstMin-info.firstMin)<0.01) return true;
+      }
+      return false;
+    }
+    /* 本班窗口内的完成记录，按第一张照片时间排序，逐个尝试填最早未填槽位 */
+    var infos=[];
+    ["A","B","C"].forEach(function(L){
+      var info=recInfo(records?records[L]:null,L,baseMs);
+      if(info&&info.firstMin>=f.start-EARLY&&info.firstMin<f.end) infos.push(info);
+    });
+    var completed=infos.filter(function(x){return x.complete;})
+                       .sort(function(a,b){return a.firstMin-b.firstMin;});
+    var earlyIgnored=[];
+    completed.forEach(function(info){
+      if(alreadyCounted(info)) return;
+      var idx=-1;
+      for(var i=0;i<6;i++){ if(!slots[i]){idx=i;break;} }
+      if(idx<0) return;
+      if(info.firstMin>=nodes[idx]-EARLY){
+        slots[idx]={line:info.line,firstMin:info.firstMin};
+      }else{
+        earlyIgnored.push(info.line); /* 提前连巡，不顶后面槽位 */
+      }
+    });
+
+    var targetIdx=-1;
+    for(var i=0;i<6;i++){ if(!slots[i]){targetIdx=i;break;} }
+    var allDone=targetIdx<0;
+    var cycle, targetMin, targetLabel, diff;
+    if(allDone){
+      cycle=2;
+      var nf=FLEX[f.next];
+      targetMin=nf.cycles[0][0]+(f.next==="夜班"?1440:0);
+      targetLabel=f.next+"周期一";
+      diff=nowMin-targetMin;
+    }else{
+      cycle=targetIdx<3?1:2;
+      targetMin=nodes[targetIdx];
+      targetLabel=shift+"周期"+(cycle===1?"一":"二")+"第"+(targetIdx%3+1)+"轮";
+      diff=nowMin-targetMin;
+    }
+    /* 绿色巡视中：未巡完的线，第一张照片已进入目标槽位宽限窗 */
+    var ing=null;
+    if(!allDone){
+      infos.forEach(function(info){
+        if(!info.complete&&info.firstMin>=nodes[targetIdx]-EARLY&&info.firstMin<=nowMin+1){
+          if(!ing||info.firstMin>ing.firstMin) ing=info;
+        }
+      });
+    }
+    var state = ing ? "ing" : (diff<0 ? "wait" : (diff<10 ? "due" : "over"));
     if(allDone) state="wait";
-    return {shift:shift,cycle:cycle,done:done,todo:todo,targetMin:targetMin,targetLabel:targetLabel,diff:diff,state:state,allDone:allDone};
+    var doneLines=[], todoLines=[];
+    var cycSlots=slots.slice((cycle-1)*3,cycle*3);
+    cycSlots.forEach(function(s){ if(s) doneLines.push(s.line); });
+    ["A","B","C"].forEach(function(L){ if(doneLines.indexOf(L)<0) todoLines.push(L); });
+    return {shift:shift,cycle:cycle,slots:slots,nodes:nodes,targetIdx:targetIdx,
+            targetMin:targetMin,targetLabel:targetLabel,diff:diff,state:state,
+            allDone:allDone,ing:ing,earlyIgnored:earlyIgnored,
+            done:doneLines,todo:todoLines};
   }
-  function nowDate(){ return new Date(); }
+
   function chips(info){
     return ["A","B","C"].map(function(L){
+      if(info.ing&&info.ing.line===L)
+        return '<span class="flex-chip ing">'+L+'线 巡视中 '+info.ing.count+'/'+info.ing.total+'</span>';
       var d=info.done.indexOf(L)>=0;
       return '<span class="flex-chip '+(d?"done":"todo")+'">'+L+'线 '+(d?"已完成":"未巡")+'</span>';
     }).join("");
   }
+  function slotKey(now,shift){
+    return "flexSlots-"+now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate()+"-"+shift;
+  }
   function render(){
-    var now=nowDate(), info=compute(now);
-    var stateTxt = info.state==="wait" ? "还有"+(-info.diff)+"分钟"
-                 : info.state==="due" ? "应该出发了" : "已超时"+info.diff+"分钟";
-    var main = info.allDone
-      ? info.shift+"周期"+(info.cycle===1?"一":"二")+"三线已完成"
-      : info.shift+"周期"+(info.cycle===1?"一":"二")+" · 还剩 "+info.todo.join("、")+" 线";
-    var sub = "下一出发 "+fmt(info.targetMin)+"（"+info.targetLabel+"）· 三线顺序任选";
+    var now=new Date(), shift=shiftOf(now);
+    var filledPrev=null;
+    try{
+      var raw=localStorage.getItem(slotKey(now,shift));
+      if(raw) filledPrev=JSON.parse(raw);
+    }catch(e){}
+    var records={A:recordFor("A"),B:recordFor("B"),C:recordFor("C")};
+    var info=compute(now,records,filledPrev);
+    try{ localStorage.setItem(slotKey(now,shift),JSON.stringify(info.slots)); }catch(e){}
+
+    var main, sub, num, unit;
+    if(info.allDone){
+      main=info.shift+"六轮已全部完成";
+      sub="下一出发 "+fmt(info.targetMin)+"（"+info.targetLabel+"）· 三线顺序任选";
+      num=Math.max(0,Math.round(-info.diff)); unit="分钟后出发";
+    }else if(info.state==="ing"){
+      main=info.shift+"周期"+(info.cycle===1?"一":"二")+" · "+info.ing.line+"线巡视中";
+      sub="本轮节点 "+fmt(info.targetMin)+" · 已拍 "+info.ing.count+"/"+info.ing.total+" 点，巡完自动切下一出发";
+      num=info.ing.count+"/"+info.ing.total; unit="已打卡点位";
+    }else{
+      main=info.shift+"周期"+(info.cycle===1?"一":"二")+" · 还剩 "+info.todo.join("、")+" 线";
+      sub="下一出发 "+fmt(info.targetMin)+"（"+info.targetLabel+"）· 三线顺序任选"
+        +(info.earlyIgnored.length?" · 提前连巡的 "+info.earlyIgnored.join("、")+" 线不顶本节点，到点请再巡一轮":"");
+      if(info.state==="wait"){num=Math.round(-info.diff);unit="分钟后出发";}
+      else if(info.state==="due"){num=Math.max(0,Math.floor(info.diff));unit="应该出发了";}
+      else{num=Math.floor(info.diff);unit="分钟已超时";}
+    }
     var el=document.getElementById("flexColumn");
     if(el){
       el.innerHTML='<div class="fx-b '+(info.state==="wait"?"":info.state)+'"><div class="fx-left">'
-          +'<div class="fx-label">弹性顺序 · 出发提醒</div><div class="fx-main">'+main+'</div>'
+          +'<div class="fx-label">弹性巡视 · 出发提醒</div><div class="fx-main">'+main+'</div>'
           +'<div class="flex-sub">'+sub+'</div><div class="flex-lines">'+chips(info)+'</div></div>'
-          +'<div class="fx-count"><div class="fx-num">'+(info.state==="wait"?-info.diff:info.diff)+'</div>'
-          +'<div class="fx-unit">'+(info.state==="wait"?"分钟后出发":info.state==="due"?"应该出发了":"分钟已超时")+'</div></div></div>';
+          +'<div class="fx-count"><div class="fx-num">'+num+'</div>'
+          +'<div class="fx-unit">'+unit+'</div></div></div>';
     }
     var strip=document.getElementById("flexLineStrip");
     if(strip){
-      var line=window.activeLine||"C", f=FLEX[info.shift];
-      function win(c){
-        var nodes=f.cycles[c-1].map(fmt).join(" / ");
-        var d=lineDone(line,info.shift,c,now);
-        return '<span class="win"><b>周期'+(c===1?"一":"二")+'窗口</b> '+nodes+' 任选一轮 · '
-          +'<span class="'+(d?"st-done":"st-todo")+'">'+line+'线'+(d?"已完成":"未巡")+'</span></span>';
+      function cyc(c){
+        var parts=[];
+        for(var i=0;i<3;i++){
+          var idx=(c-1)*3+i, s=info.slots[idx];
+          parts.push(fmt(info.nodes[idx])+" "+(s?s.line+"线已完成":"未巡"));
+        }
+        return '<span class="win"><b>周期'+(c===1?"一":"二")+'</b> '+parts.join(" / ")+' · 三线顺序任选</span>';
       }
-      strip.innerHTML="<b>"+info.shift+" · "+line+"线本班两个周期窗口</b>（三线顺序任选）<br>"+win(1)+win(2);
+      strip.innerHTML="<b>"+info.shift+" · 六个出发节点槽位</b>（一线填一个槽位，提前连巡不顶后面节点）<br>"+cyc(1)+cyc(2);
     }
   }
+  window.FlexSlots={compute:compute,FLEX:FLEX,render:render};
   document.addEventListener("click",function(){setTimeout(render,60);});
   render();
   setInterval(render,20000);
+})();
+</script>
+
+<script>
+/* 云端共享正式版：接班选人+认领槽位+个人提醒+全班视图，状态经 /api/state 同步（Cloudflare KV）。
+   口令首次输入存本机 localStorage；离线时改动存本机缓存，有网自动补传；每30秒拉取全班最新状态。 */
+(function(){
+var MEMBERS=["吴华吉","张永吉","唐晓君","曾宪安","刘凯","罗煜","郑子豪","黄天翔","阳建顺","郭锦城"];
+var NODES={"白班":["08:35","09:40","10:40","12:45","13:55","15:05"],"中班":["16:25","18:05","19:15","20:25","21:35","22:45"],"夜班":["00:45","01:55","03:05","04:15","05:25","06:35"]};
+var TOTALS={A:10,B:16,C:26};
+function shiftOfNow(){var h=new Date().getHours();return (h>=8&&h<16)?"白班":(h>=16?"中班":"夜班");}
+var st={shift:shiftOfNow(),roster:[],claims:{},progress:{}};
+var me=""; try{me=localStorage.getItem("patrol-me")||"";}catch(e){}
+var code=""; try{code=localStorage.getItem("patrol-team-code")||"";}catch(e){}
+var dirty=false, syncMsg="";
+function dateOf(shift){var d=new Date();if(shift==="夜班"&&d.getHours()>=20)d.setDate(d.getDate()+1);
+  return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function apiUrl(){return "/api/state?date="+dateOf(st.shift)+"&shift="+encodeURIComponent(st.shift);}
+function cacheKey(){return "patrol-cloud-cache-"+dateOf(st.shift)+"-"+st.shift;}
+function cacheSave(){try{localStorage.setItem(cacheKey(),JSON.stringify({roster:st.roster,claims:st.claims,progress:st.progress,dirty:dirty}));}catch(e){}}
+function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(cacheKey())||"null");
+  if(c){st.roster=c.roster||[];st.claims=c.claims||{};st.progress=c.progress||{};dirty=!!c.dirty;}}catch(e){}}
+function setSync(t){syncMsg=t;var el=document.getElementById("syncState");if(el)el.textContent=t;}
+function push(){
+  cacheSave();
+  if(!code){setSync("未输口令，仅本机显示");return;}
+  fetch(apiUrl(),{method:"POST",headers:{"content-type":"application/json","x-team-code":code},
+    body:JSON.stringify({roster:st.roster,claims:st.claims,progress:st.progress})})
+  .then(function(r){if(r.status===401){setSync("口令不对，请重新输入");throw 0;}
+    if(!r.ok)throw 0;dirty=false;cacheSave();setSync("已同步云端");})
+  .catch(function(){dirty=true;cacheSave();if(syncMsg.indexOf("口令不对")<0)setSync("离线，已存本机，有网自动同步");});
+}
+function pull(){
+  if(!code)return;
+  if(dirty){push();return;}
+  fetch(apiUrl(),{headers:{"x-team-code":code}})
+  .then(function(r){if(r.status===401){setSync("口令不对，请重新输入");throw 0;}
+    if(!r.ok)throw 0;return r.json();})
+  .then(function(d){st.roster=d.roster||[];st.claims=d.claims||{};st.progress=d.progress||{};
+    cacheSave();setSync("已同步云端");render();})
+  .catch(function(){if(syncMsg.indexOf("口令不对")<0)setSync("离线，显示本机缓存");});
+}
+function mins(t){var a=t.split(":");return +a[0]*60+ +a[1];}
+function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
+function slotState(i,now){
+  var p=st.progress[i];if(p&&p.status==="done")return["done","已巡完"];
+  if(p&&p.status==="ing")return["ing","巡视中"+(p.count?" "+p.count+"点":"")];
+  var diff=now-mins(NODES[st.shift][i]);
+  if(diff<0)return["wait","未到点"];
+  if(diff<10)return["due","应该出发"];
+  return["over","超时"+diff+"分钟"];
+}
+function myBannerText(now){
+  if(!me)return["wait","先选“我是谁”"];
+  var mine=Object.keys(st.claims).filter(function(i){return st.claims[i].member===me;}).map(Number).sort();
+  var open=mine.filter(function(i){return !(st.progress[i]&&st.progress[i].status==="done");});
+  if(!mine.length)return["wait",me+" 还没认领时间点，在下表点“认领”"];
+  if(!open.length)return["done",me+" 认领的 "+mine.length+" 轮已全部巡完"];
+  var i=open[0],s=slotState(i,now),c=st.claims[i];
+  var head=me+" · "+NODES[st.shift][i]+" "+c.line+"线 · ";
+  if(s[0]==="ing")return["ing",head+"巡视中（第一张照片已拍）"];
+  if(s[0]==="wait")return["wait",head+"还有"+(mins(NODES[st.shift][i])-now)+"分钟出发"];
+  if(s[0]==="due")return["due",head+"应该出发了"];
+  return["over",head+s[1]+"，请尽快出发"];
+}
+/* 本人认领轮次：按本机打卡记录自动报巡视中/巡完（第一张照片起变绿），只报自己的 */
+function autoProgress(){
+  if(!me)return;
+  var changed=false, base=new Date();base.setHours(0,0,0,0);
+  Object.keys(st.claims).forEach(function(k){
+    var i=+k,c=st.claims[i];if(c.member!==me)return;
+    if(st.progress[i]&&st.progress[i].status==="done")return;
+    var rec=null;
+    if(c.line===window.activeLine&&typeof snapshotState==="function"){try{rec=snapshotState();}catch(e){}}
+    if(!rec&&window.lineCache)rec=window.lineCache[c.line];
+    if(!rec||!rec.checkins)return;
+    var count=0,first=null;
+    for(var n in rec.checkins){var ch=rec.checkins[n];
+      if(ch&&ch.photo){count++;if(ch.time){var t=new Date(ch.time).getTime();
+        if(!isNaN(t)&&(first===null||t<first))first=t;}}}
+    if(!count||first===null)return;
+    var firstMin=(first-base.getTime())/60000;
+    if(firstMin<mins(NODES[st.shift][i])-20)return; /* 提前连巡不顶本节点 */
+    var status=count>=TOTALS[c.line]?"done":"ing";
+    var old=st.progress[i];
+    if(!old||old.status!==status||old.count!==count){
+      st.progress[i]={status:status,at:first,count:count};changed=true;}
+  });
+  if(changed)push();
+}
+function btns(el,items,cur,fn){el.innerHTML=items.map(function(x){
+  return '<button data-v="'+x+'" class="'+(cur(x)?"on":"")+'">'+x+'</button>';}).join("");
+  Array.prototype.forEach.call(el.querySelectorAll("button"),function(b){b.onclick=function(){fn(b.dataset.v);};});}
+function render(){
+  var now=nowMin();
+  var fw=document.getElementById("flexWrap");
+  if(fw)fw.style.display=(code&&(st.roster.length||me))?"none":"";
+  btns(document.getElementById("shiftBtns"),Object.keys(NODES),function(x){return x===st.shift;},
+    function(v){st.shift=v;st.roster=[];st.claims={};st.progress={};dirty=false;cacheLoad();render();pull();});
+  btns(document.getElementById("rosterBtns"),MEMBERS,function(x){return st.roster.indexOf(x)>=0;},
+    function(v){var i=st.roster.indexOf(v);if(i>=0)st.roster.splice(i,1);else if(st.roster.length<4)st.roster.push(v);push();render();});
+  btns(document.getElementById("meBtns"),st.roster.length?st.roster:MEMBERS,function(x){return x===me;},
+    function(v){me=v;try{localStorage.setItem("patrol-me",me);}catch(e){}render();});
+  var mb=myBannerText(now),banner=document.getElementById("myBanner");
+  banner.className="st-"+mb[0];banner.textContent=mb[1];
+  document.getElementById("slotRows").innerHTML=NODES[st.shift].map(function(t,i){
+    var c=st.claims[i],s=c?slotState(i,now):["wait","未认领"];
+    var lineSel=["A","B","C"].map(function(L){
+      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+(c&&c.line===L?"on":"")+'">'+L+'</button>';}).join("");
+    var op="";
+    if(!c)op='<button data-i="'+i+'" class="claim">认领</button>';
+    if(c&&c.member===me)op+='<button data-i="'+i+'" class="unclaim">取消</button>';
+    return "<tr><td>"+t+"</td><td>"+lineSel+"</td><td>"+(c?c.member:"—")+'</td><td><span class="tag st-'+s[0]+'">'+s[1]+"</span></td><td>"+op+"</td></tr>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("#slotRows button"),function(b){
+    b.onclick=function(){var i=+b.dataset.i;
+      if(b.className.indexOf("ln")>=0){if(st.claims[i]&&st.claims[i].member===me)st.claims[i].line=b.dataset.l;else st._line=b.dataset.l;}
+      else if(b.className==="claim"){if(!me){alert("先选我是谁");return;}st.claims[i]={member:me,line:st._line||"A"};}
+      else if(b.className==="unclaim"){delete st.claims[i];delete st.progress[i];}
+      push();render();};});
+}
+document.getElementById("saveCode").onclick=function(){
+  var v=document.getElementById("teamCode").value.trim();if(!v)return;
+  code=v;try{localStorage.setItem("patrol-team-code",code);}catch(e){}
+  document.getElementById("teamCode").value="";setSync("口令已保存，正在同步…");pull();render();};
+if(code)setSync("口令已存本机");
+cacheLoad();render();pull();
+setInterval(function(){autoProgress();render();},20000);
+setInterval(pull,30000);
+window.addEventListener("online",function(){if(dirty)push();else pull();});
+window.__cloudShared={st:function(){return st;},me:function(){return me;},myBannerText:myBannerText,slotState:slotState,render:render,pull:pull,push:push};
 })();
 </script>
 </body>
