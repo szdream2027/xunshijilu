@@ -665,19 +665,57 @@
   <button id="pwaClose" style="padding:8px 16px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:15px">以后再说</button></div>
   <div id="pwaHow" style="margin-top:6px;font-size:13px;opacity:.9"></div>
 </div>
+<div id="pwaModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);padding:18px;box-sizing:border-box">
+  <div style="max-width:420px;margin:8vh auto;background:#fff;color:#222;border-radius:16px;padding:20px;font-family:sans-serif;line-height:1.7;box-shadow:0 8px 30px rgba(0,0,0,.35)">
+    <div style="font-size:19px;font-weight:700;color:#0d3b66;margin-bottom:10px">添加到手机桌面</div>
+    <div id="pwaSteps" style="font-size:16px"></div>
+    <button id="pwaModalClose" style="margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;background:#ff8c00;color:#fff;font-size:16px;font-weight:700">知道了</button>
+  </div>
+</div>
 <script>
 (function(){
-  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return; // 已是桌面图标打开
-  if (localStorage.getItem('pwaTipClosed')==='1') return;
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return;
+  try{if(localStorage.getItem('pwaTipClosed')==='1')return;}catch(e){}
   var tip=document.getElementById('pwaTip'), how=document.getElementById('pwaHow'), deferred=null;
-  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  var modal=document.getElementById('pwaModal'), steps=document.getElementById('pwaSteps');
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var isWeChat=/micromessenger/i.test(navigator.userAgent);
+  function step(n,icon,text){return '<div style="display:flex;gap:12px;align-items:flex-start;margin:12px 0"><div style="flex:0 0 34px;height:34px;border-radius:50%;background:#0d3b66;color:#fff;text-align:center;line-height:34px;font-weight:700">'+n+'</div><div><span style="display:inline-block;min-width:34px;text-align:center;font-size:20px">'+icon+'</span> '+text+'</div></div>';}
+  function showSteps(){
+    var html='';
+    if(isWeChat){
+      html=step(1,'⋯','点右上角「…」')+step(2,'🧭','点「在浏览器打开」（苹果选Safari，安卓选手机自带浏览器）')+step(3,'＋','在浏览器里再点本页「添加到桌面」，按提示操作');
+    }else if(isIOS){
+      html=step(1,'⬆️','点 Safari 底部工具栏的「…」或「分享」按钮（方框向上箭头）')
+          +step(2,'＋','在菜单里往下找，点「添加到主屏幕」')
+          +step(3,'✓','右上角点「添加」，桌面就出现巡视图标')
+          +'<div style="margin-top:10px;padding:10px;background:#fff4e5;border-radius:8px;font-size:14px">注意：在新一轮巡视开始前添加，添加后固定点桌面图标打卡，不要再回 Safari 打。</div>';
+    }else{
+      html=step(1,'⋮','点浏览器右上角菜单「⋮」')
+          +step(2,'＋','点「添加到主屏幕」或「安装应用」')
+          +step(3,'✓','点「添加」或「安装」，桌面就出现巡视图标');
+    }
+    steps.innerHTML=html;
+    modal.style.display='block';
+  }
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;tip.style.display='block';});
-  if(isIOS){tip.style.display='block';how.textContent='苹果手机：点浏览器底部「分享」按钮，再点「添加到主屏幕」。注意在新一轮巡视开始前添加，添加后固定点桌面图标打卡。';}
+  if(isIOS||isWeChat){tip.style.display='block';how.textContent='点下面橙色按钮，看添加步骤。';}
+  else if(!window.matchMedia('(display-mode: standalone)').matches){tip.style.display='block';how.textContent='点下面橙色按钮添加。';}
   document.getElementById('pwaInstall').onclick=function(){
-    if(deferred){deferred.prompt();deferred.userChoice.then(function(){tip.style.display='none';});}
-    else{how.textContent=isIOS?'苹果手机：点浏览器底部「分享」按钮，再点「添加到主屏幕」。':'安卓手机：点浏览器右上角菜单，再点「添加到主屏幕」或「安装应用」。';}
+    if(deferred&&!isIOS){
+      deferred.prompt();
+      deferred.userChoice.then(function(choice){
+        deferred=null;
+        if(choice&&choice.outcome==='accepted'){tip.style.display='none';}
+        else{showSteps();}
+      }).catch(function(){showSteps();});
+    }else{
+      showSteps();
+    }
   };
-  document.getElementById('pwaClose').onclick=function(){tip.style.display='none';localStorage.setItem('pwaTipClosed','1');};
+  document.getElementById('pwaModalClose').onclick=function(){modal.style.display='none';};
+  modal.onclick=function(e){if(e.target===modal)modal.style.display='none';};
+  document.getElementById('pwaClose').onclick=function(){tip.style.display='none';try{localStorage.setItem('pwaTipClosed','1');}catch(e){}};
 })();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
 </script>
