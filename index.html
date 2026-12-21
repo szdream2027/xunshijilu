@@ -681,11 +681,11 @@
 <div id="cloudPanel">
 <h3>云端共享 · 接班分工</h3>
 <div class="row" id="codeRow">队内口令：<input id="teamCode" type="password" placeholder="首次输入一次"> <button id="saveCode">保存口令</button> <span id="syncState" style="color:#666;font-size:13px"></span></div>
-<div class="row">班次：<span id="shiftBtns"></span></div>
-<div class="row">当班队员（班长点选2-3人，班长不在时当班队员也可点选）：<span id="rosterBtns"></span></div>
-<div class="row">我是：<span id="meBtns"></span></div>
+<div class="row">班次：<span id="shiftBtns">正在加载，请稍等…</span></div>
+<div class="row">当班队员（班长点选2-3人，班长不在时当班队员也可点选）：<span id="rosterBtns">正在加载…</span></div>
+<div class="row">我是：<span id="meBtns">正在加载…</span></div>
 <div id="myBanner">先选班次、当班队员和“我是谁”，再认领下面的时间点</div>
-<table><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"></tbody></table>
+<table><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"><tr><td colspan="5">正在加载分工表，请稍等…</td></tr></tbody></table>
 <div class="row" style="color:#666;font-size:13px">队长看这张表就是全班分工和状态。照片不上传云端，只同步分工和进度；没网时先存本机，有网自动同步。</div>
 </div>
 <div class="line-cards">
@@ -2172,7 +2172,7 @@ function btns(el,items,cur,fn){el.innerHTML=items.map(function(x){
 function render(){
   var now=nowMin();
   var fw=document.getElementById("flexWrap");
-  if(fw)fw.style.display=(code&&(st.roster.length||me))?"none":"";
+  if(fw)fw.style.display="none"; /* 云端个人提醒取代旧全员栏目，未输口令也不再全员红色 */
   btns(document.getElementById("shiftBtns"),Object.keys(NODES),function(x){return x===st.shift;},
     function(v){st.shift=v;st.roster=[];st.claims={};st.progress={};dirty=false;cacheLoad();render();pull();});
   btns(document.getElementById("rosterBtns"),MEMBERS,function(x){return st.roster.indexOf(x)>=0;},
@@ -2182,9 +2182,14 @@ function render(){
   var mb=myBannerText(now),banner=document.getElementById("myBanner");
   banner.className="st-"+mb[0];banner.textContent=mb[1];
   document.getElementById("slotRows").innerHTML=NODES[st.shift].map(function(t,i){
-    var c=st.claims[i],s=c?slotState(i,now):["wait","未认领"];
+    var c=st.claims[i];
+    var s;
+    if(c)s=slotState(i,now);
+    else{var d0=now-mins(NODES[st.shift][i]);
+      s=d0<0?["wait","未认领"]:(d0<10?["due","未认领·应该出发"]:["over","未认领·已超时"+d0+"分钟"]);}
+    var pend=(st._lines&&st._lines[i])||"A";
     var lineSel=["A","B","C"].map(function(L){
-      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+(c&&c.line===L?"on":"")+'">'+L+'</button>';}).join("");
+      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'">'+L+'</button>';}).join("");
     var op="";
     if(!c)op='<button data-i="'+i+'" class="claim">认领</button>';
     if(c&&c.member===me)op+='<button data-i="'+i+'" class="unclaim">取消</button>';
@@ -2192,8 +2197,8 @@ function render(){
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("#slotRows button"),function(b){
     b.onclick=function(){var i=+b.dataset.i;
-      if(b.className.indexOf("ln")>=0){if(st.claims[i]&&st.claims[i].member===me)st.claims[i].line=b.dataset.l;else st._line=b.dataset.l;}
-      else if(b.className==="claim"){if(!me){alert("先选我是谁");return;}st.claims[i]={member:me,line:st._line||"A"};}
+      if(b.className.indexOf("ln")>=0){if(st.claims[i]&&st.claims[i].member===me)st.claims[i].line=b.dataset.l;else{st._lines=st._lines||{};st._lines[i]=b.dataset.l;}}
+      else if(b.className==="claim"){if(!me){alert("先选我是谁");return;}st.claims[i]={member:me,line:(st._lines&&st._lines[i])||"A"};}
       else if(b.className==="unclaim"){delete st.claims[i];delete st.progress[i];}
       push();render();};});
 }
