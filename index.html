@@ -749,12 +749,15 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
 #cloudPanel td,#cloudPanel th{display:table-cell;border:1px solid #ccc;padding:5px 2px;text-align:center;vertical-align:middle;white-space:nowrap}
 #cloudPanel th{font-size:13px}
 #cloudPanel td:first-child{font-weight:bold}
-#cloudPanel button.ln{padding:5px 8px;margin:1px}
+#cloudPanel button.ln{padding:5px 0;margin:1px;width:32px;box-sizing:border-box}
+#cloudPanel table col.c-time{width:15%}#cloudPanel table col.c-line{width:29%}#cloudPanel table col.c-who{width:17%}#cloudPanel table col.c-st{width:22%}#cloudPanel table col.c-op{width:17%}
+#cloudPanel td:nth-child(4){white-space:normal}#cloudPanel .tag{max-width:100%;box-sizing:border-box;word-break:break-all}
+#cloudPanel button.ln:disabled{opacity:.55}
 #cloudPanel button.claim,#cloudPanel button.unclaim{padding:6px 8px;white-space:nowrap}
-@media(max-width:480px){#cloudPanel{padding:10px 6px}#cloudPanel table{font-size:13px}#cloudPanel button{font-size:14px}#cloudPanel button.ln{padding:5px 7px}.tag{padding:2px 6px;font-size:12px}}
+@media(max-width:480px){#cloudPanel{padding:10px 6px}#cloudPanel table{font-size:13px}#cloudPanel button{font-size:14px}#cloudPanel button.ln{padding:5px 0;width:30px}#cloudPanel button.claim,#cloudPanel button.unclaim{padding:6px 2px;font-size:13px}.tag{padding:2px 5px;font-size:12px}}
 #myBanner{border-radius:12px;padding:14px;color:#fff;font-size:19px;font-weight:bold;margin:10px 0;background:#1d4e89}
 #diagHint{background:#fff8e6;border:1px solid #e6c87a;color:#6b5310;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;line-height:1.6}
-#cloudPanel button.ln{font-weight:bold;padding:6px 14px}
+#cloudPanel button.ln{font-weight:bold}
 #cloudPanel button.ln.on{background:#1d4e89;color:#fff;outline:3px solid #f5a400;outline-offset:1px}
 #cloudPanel button.claim{background:#e67e22;border-color:#e67e22;color:#fff;font-weight:bold}
 .st-wait{background:#1d4e89}.st-due{background:#e67e22}.st-over{background:#c0392b}.st-ing{background:#1e9e57}.st-done{background:#7f8c8d}
@@ -768,7 +771,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
 <div class="row">我是：<span id="meBtns">正在加载…</span></div>
 <div id="myBanner">先选班次、当班队员和“我是谁”，再认领下面的时间点</div>
 <div id="diagHint">提示：先选「我是」谁，再认领时间点；出发点前后10分钟内拍第一张照片，状态才会变绿「巡视中」；提前超过10分钟不计入本轮。</div>
-<table><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"><tr><td colspan="5">正在加载分工表，请稍等…</td></tr></tbody></table>
+<table><colgroup><col class="c-time"><col class="c-line"><col class="c-who"><col class="c-st"><col class="c-op"></colgroup><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"><tr><td colspan="5">正在加载分工表，请稍等…</td></tr></tbody></table>
 <div class="row" style="color:#666;font-size:13px">队长看这张表就是全班分工和状态。照片不上传云端，只同步分工和进度；没网时先存本机，有网自动同步。</div>
 </div>
 <div class="line-cards">
@@ -2219,13 +2222,30 @@ var st={shift:shiftOfNow(),roster:[],rosterV:0,claims:{},claimTomb:{},progress:{
 var me=""; try{me=localStorage.getItem("patrol-me")||"";}catch(e){}
 var code=""; try{code=localStorage.getItem("patrol-team-code")||"";}catch(e){}
 var dirty=false, syncMsg="", pushing=false, pushAgain=false;
+var manualShiftAt=0, lastClockShift=st.shift;
 function dateOf(shift){var d=new Date();if(shift==="夜班"&&d.getHours()>=20)d.setDate(d.getDate()+1);
   return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
 function apiUrl(){return "/api/state?date="+dateOf(st.shift)+"&shift="+encodeURIComponent(st.shift);}
 function cacheKey(){return "patrol-cloud-cache-"+dateOf(st.shift)+"-"+st.shift;}
+function ctxKey(){return dateOf(st.shift)+"-"+st.shift;}
+/* 清掉串班残留：认领人不在当班名单、且认领时间早于本次选名单时间（上一班认领被带进本班），
+   墓碑清掉让本班能重新认领；本班节点窗口内真巡过的进度保留。名单少于2人时不动，防选人选一半误清。
+   另清掉出发点10分钟以前的进度（按规则提前超10分钟不计入，出现即上一班残留）。返回是否改动。 */
+function pruneStale(){
+  var changed=false;
+  for(var i=0;i<6;i++){
+    var pr=st.progress[i];
+    if(pr&&pr.at&&pr.at<nodeMs(i)-WINDOW_EARLY_MS){delete st.progress[i];changed=true;pr=null;}
+    var c=st.claims[i];
+    if(c&&st.roster.length>=2&&st.roster.indexOf(c.member)<0&&num(c.v)<num(st.rosterV)&&!pr){
+      delete st.claims[i];st.claimTomb[i]=Date.now();changed=true;}
+  }
+  return changed;
+}
 function cacheSave(){try{localStorage.setItem(cacheKey(),JSON.stringify({roster:st.roster,rosterV:st.rosterV,claims:st.claims,claimTomb:st.claimTomb,progress:st.progress,dirty:dirty}));}catch(e){}}
 function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(cacheKey())||"null");
-  if(c){st.roster=c.roster||[];st.rosterV=c.rosterV||0;st.claims=c.claims||{};st.claimTomb=c.claimTomb||{};st.progress=c.progress||{};dirty=!!c.dirty;}}catch(e){}}
+  if(c){st.roster=c.roster||[];st.rosterV=c.rosterV||0;st.claims=c.claims||{};st.claimTomb=c.claimTomb||{};st.progress=c.progress||{};dirty=!!c.dirty;
+  if(pruneStale())dirty=true;}}catch(e){}}
 function setSync(t){syncMsg=t;var el=document.getElementById("syncState");if(el)el.textContent=t;}
 function num(x){var n=Number(x);return isFinite(n)&&n>0?n:0;}
 /* 与服务端同一套合并规则：a=现有，b=新到。progress单向推进，claims/roster版本号新者胜，
@@ -2265,31 +2285,38 @@ function mergeState(a,b){
 function adoptState(d){
   var m=mergeState(st,d);
   st.roster=m.roster;st.rosterV=m.rosterV;st.claims=m.claims;st.claimTomb=m.claimTomb;st.progress=m.progress;
+  return pruneStale();
 }
 function push(){
   cacheSave();
   if(!code){setSync("未输口令，仅本机显示");return;}
   if(pushing){pushAgain=true;return;}
   pushing=true;
+  var ctx=ctxKey();
   fetch(apiUrl(),{method:"POST",headers:{"content-type":"application/json","x-team-code":code},
     body:JSON.stringify({roster:st.roster,rosterV:st.rosterV,claims:st.claims,claimTomb:st.claimTomb,progress:st.progress})})
   .then(function(r){if(r.status===401){setSync("口令不对，请重新输入");throw 0;}
     if(!r.ok)throw 0;return r.json().catch(function(){return {};});})
   .then(function(d){
-    if(d&&d.state)adoptState(d.state); /* 采用服务端合并结果，旧快照冲不回来 */
-    dirty=false;cacheSave();setSync("已同步云端");render();
+    if(ctx!==ctxKey())return; /* 已换班次：旧班次回包绝不合并进新班次 */
+    var pruned=(d&&d.state)?adoptState(d.state):false; /* 采用服务端合并结果，旧快照冲不回来 */
+    dirty=!!pruned;cacheSave();setSync("已同步云端");render();
+    if(pruned)pushAgain=true; /* 串班残留已墓碑清掉，补传云端 */
   })
-  .catch(function(){dirty=true;cacheSave();if(syncMsg.indexOf("口令不对")<0)setSync("离线，已存本机，有网自动同步");})
+  .catch(function(){if(ctx!==ctxKey())return;dirty=true;cacheSave();if(syncMsg.indexOf("口令不对")<0)setSync("离线，已存本机，有网自动同步");})
   .then(function(){pushing=false;if(pushAgain){pushAgain=false;push();}});
 }
 function pull(){
   if(!code)return;
+  var ctx=ctxKey();
   fetch(apiUrl(),{headers:{"x-team-code":code}})
   .then(function(r){if(r.status===401){setSync("口令不对，请重新输入");throw 0;}
     if(!r.ok)throw 0;return r.json();})
-  .then(function(d){adoptState(d);cacheSave();setSync("已同步云端");render();
+  .then(function(d){if(ctx!==ctxKey())return; /* 已换班次：旧班次数据不进新班次 */
+    if(adoptState(d))dirty=true;
+    cacheSave();setSync("已同步云端");render();
     if(dirty)push(); /* 本机有更新的改动，合并后补传，不整份覆盖云端 */})
-  .catch(function(){if(syncMsg.indexOf("口令不对")<0)setSync("离线，显示本机缓存");});
+  .catch(function(){if(ctx!==ctxKey())return;if(syncMsg.indexOf("口令不对")<0)setSync("离线，显示本机缓存");});
 }
 function mins(t){var a=t.split(":");return +a[0]*60+ +a[1];}
 function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
@@ -2460,15 +2487,19 @@ function setInspector(name){
 function btns(el,items,cur,fn){el.innerHTML=items.map(function(x){
   return '<button data-v="'+x+'" class="'+(cur(x)?"on":"")+'">'+x+'</button>';}).join("");
   Array.prototype.forEach.call(el.querySelectorAll("button"),function(b){b.onclick=function(){fn(b.dataset.v);};});}
+function switchShift(v){
+  st.shift=v;st.roster=[];st.rosterV=0;st.claims={};st.claimTomb={};st.progress={};st._lines={};dirty=false;
+  cacheLoad();render();pull();
+}
 function render(){
   var now=nowMin();
   var fw=document.getElementById("flexWrap");
   if(fw)fw.style.display="none"; /* 云端个人提醒取代旧全员栏目，未输口令也不再全员红色 */
   btns(document.getElementById("shiftBtns"),Object.keys(NODES),function(x){return x===st.shift;},
-    function(v){st.shift=v;st.roster=[];st.rosterV=0;st.claims={};st.claimTomb={};st.progress={};dirty=false;cacheLoad();render();pull();});
+    function(v){manualShiftAt=Date.now();if(v!==st.shift)switchShift(v);});
   btns(document.getElementById("rosterBtns"),MEMBERS,function(x){return st.roster.indexOf(x)>=0;},
     function(v){var i=st.roster.indexOf(v);if(i>=0)st.roster.splice(i,1);else if(st.roster.length<4)st.roster.push(v);
-      st.rosterV=Date.now();dirty=true;push();render();});
+      st.rosterV=Date.now();pruneStale();dirty=true;push();render();});
   btns(document.getElementById("meBtns"),st.roster.length?st.roster:MEMBERS,function(x){return x===me;},
     function(v){me=v;try{localStorage.setItem("patrol-me",me);}catch(e){}setInspector(me);autoProgress();render();});
   var sel=document.getElementById("inspectorName");
@@ -2485,7 +2516,7 @@ function render(){
       s=d0<0?["wait","未认领"]:(d0<10?["due","未认领·应该出发"]:["over","未认领·已超时"+d0+"分钟"]);}
     var pend=(st._lines&&st._lines[i])||"A";
     var lineSel=["A","B","C"].map(function(L){
-      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'">'+L+'</button>';}).join("");
+      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'"'+((c&&c.member!==me)?" disabled":"")+'>'+L+'</button>';}).join("");
     var op="";
     if(!c)op='<button data-i="'+i+'" class="claim">认领'+pend+'线</button>';
     if(c&&c.member===me)op+='<button data-i="'+i+'" class="unclaim">取消</button>';
@@ -2503,7 +2534,7 @@ function render(){
         }else{st._lines=st._lines||{};st._lines[i]=b.dataset.l;}
       }
       else if(b.className==="claim"){
-        if(!me){alert("先选我是谁");return;}
+        if(!me||(st.roster.length&&st.roster.indexOf(me)<0)){alert("先选我是谁（要在当班队员里选）");return;}
         var line=(st._lines&&st._lines[i])||"A";
         if(!confirm("认领 "+NODES[st.shift][i]+" "+line+"线？\n先确认线路选对了：出发点前后10分钟内拍"+line+"线第一张照片，状态才会变绿；提前超过10分钟不计入本轮。"))return;
         st.claims[i]={member:me,line:line,v:Date.now()};delete st.progress[i];dirty=true;
@@ -2524,10 +2555,13 @@ var inspSel=document.getElementById("inspectorName");
 if(inspSel)inspSel.addEventListener("change",function(){render();});
 if(code)setSync("口令已存本机");
 cacheLoad();render();pull();
-setInterval(function(){autoProgress();render();},20000);
+setInterval(function(){var cur=shiftOfNow();
+  if(cur!==lastClockShift){lastClockShift=cur;
+    if(cur!==st.shift&&Date.now()-manualShiftAt>5*60000)switchShift(cur); /* 交接班自动进新班次表，不再停在上一班 */}
+  autoProgress();render();},20000);
 setInterval(pull,30000);
 window.addEventListener("online",function(){if(dirty)push();else pull();});
-window.__cloudShared={st:function(){return st;},me:function(){return me;},myBannerText:myBannerText,slotState:slotState,render:render,pull:pull,push:push,mergeState:mergeState,evaluateMine:evaluateMine,clustersOf:clustersOf,autoProgress:autoProgress,diagText:diagText};
+window.__cloudShared={st:function(){return st;},pruneStale:pruneStale,switchShift:switchShift,ctxKey:ctxKey,me:function(){return me;},myBannerText:myBannerText,slotState:slotState,render:render,pull:pull,push:push,mergeState:mergeState,evaluateMine:evaluateMine,clustersOf:clustersOf,autoProgress:autoProgress,diagText:diagText};
 })();
 </script>
 </body>
