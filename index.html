@@ -743,8 +743,15 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catc
 #cloudPanel button{padding:6px 12px;margin:2px;border:1px solid #1d4e89;background:#eaf2fb;border-radius:8px;font-size:15px}
 #cloudPanel button.on{background:#1d4e89;color:#fff}
 #cloudPanel input{padding:7px 10px;border:1px solid #999;border-radius:8px;font-size:15px;width:150px}
-#cloudPanel table{width:100%;border-collapse:collapse;font-size:15px}
-#cloudPanel td,#cloudPanel th{border:1px solid #ccc;padding:6px;text-align:center}
+#cloudPanel table{display:table;width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+#cloudPanel tbody{display:table-row-group}
+#cloudPanel tr{display:table-row}
+#cloudPanel td,#cloudPanel th{display:table-cell;border:1px solid #ccc;padding:5px 2px;text-align:center;vertical-align:middle;white-space:nowrap}
+#cloudPanel th{font-size:13px}
+#cloudPanel td:first-child{font-weight:bold}
+#cloudPanel button.ln{padding:5px 8px;margin:1px}
+#cloudPanel button.claim,#cloudPanel button.unclaim{padding:6px 8px;white-space:nowrap}
+@media(max-width:480px){#cloudPanel{padding:10px 6px}#cloudPanel table{font-size:13px}#cloudPanel button{font-size:14px}#cloudPanel button.ln{padding:5px 7px}.tag{padding:2px 6px;font-size:12px}}
 #myBanner{border-radius:12px;padding:14px;color:#fff;font-size:19px;font-weight:bold;margin:10px 0;background:#1d4e89}
 #diagHint{background:#fff8e6;border:1px solid #e6c87a;color:#6b5310;border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14px;line-height:1.6}
 #cloudPanel button.ln{font-weight:bold;padding:6px 14px}
@@ -2482,6 +2489,7 @@ function render(){
     var op="";
     if(!c)op='<button data-i="'+i+'" class="claim">认领'+pend+'线</button>';
     if(c&&c.member===me)op+='<button data-i="'+i+'" class="unclaim">取消</button>';
+    if(c&&c.member!==me)op='<span style="color:#999;font-size:12px">已认领</span>';
     return "<tr><td>"+t+"</td><td>"+lineSel+"</td><td>"+(c?c.member:"—")+'</td><td><span class="tag st-'+s[0]+'">'+s[1]+"</span></td><td>"+op+"</td></tr>";
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("#slotRows button"),function(b){
