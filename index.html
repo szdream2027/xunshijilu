@@ -2504,6 +2504,7 @@ function render(){
     function(v){me=v;try{localStorage.setItem("patrol-me",me);}catch(e){}setInspector(me);autoProgress();render();});
   var sel=document.getElementById("inspectorName");
   if(me&&sel&&!sel.value)setInspector(me);
+  if(me&&st.roster.length>=2&&st.roster.indexOf(me)<0){me="";try{localStorage.removeItem("patrol-me");}catch(e){}}
   var mb=myBannerText(now),banner=document.getElementById("myBanner");
   banner.className="st-"+mb[0];banner.textContent=mb[1];
   var diag=document.getElementById("diagHint");
