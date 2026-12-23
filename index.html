@@ -2520,7 +2520,8 @@ function render(){
       return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'"'+((c&&c.member!==me)?" disabled":"")+'>'+L+'</button>';}).join("");
     var op="";
     if(!c)op='<button data-i="'+i+'" class="claim">认领'+pend+'线</button>';
-    if(c&&c.member===me)op+='<button data-i="'+i+'" class="unclaim">取消</button>';
+    if(c&&c.member===me&&!(st.progress[i]&&st.progress[i].status==="done"))op+='<button data-i="'+i+'" class="unclaim">取消</button>';
+    if(c&&st.progress[i]&&st.progress[i].status==="done")op='<span style="color:#999;font-size:12px">已完成</span>';
     if(c&&c.member!==me)op='<span style="color:#999;font-size:12px">已认领</span>';
     return "<tr><td>"+t+"</td><td>"+lineSel+"</td><td>"+(c?c.member:"—")+'</td><td><span class="tag st-'+s[0]+'">'+s[1]+"</span></td><td>"+op+"</td></tr>";
   }).join("");
