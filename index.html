@@ -2537,7 +2537,6 @@ function render(){
       else if(b.className==="claim"){
         if(!me||(st.roster.length&&st.roster.indexOf(me)<0)){alert("先选我是谁（要在当班队员里选）");return;}
         var line=(st._lines&&st._lines[i])||"A";
-        if(!confirm("认领 "+NODES[st.shift][i]+" "+line+"线？\n先确认线路选对了：出发点前后10分钟内拍"+line+"线第一张照片，状态才会变绿；提前超过10分钟不计入本轮。"))return;
         st.claims[i]={member:me,line:line,v:Date.now()};delete st.progress[i];dirty=true;
       }
       else if(b.className==="unclaim"){
