@@ -1,0 +1,20 @@
+# Cloudflare Pages 部署时生效（本地预览不生效，仅随预览交付）
+# 标准照片/图标文件名稳定、内容不变：长缓存。换图请改文件名，避免旧图被长缓存钉住。
+/photos/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 页面与 SW 本身不长缓存，保证后台更新能拿到新版
+/index.html
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
