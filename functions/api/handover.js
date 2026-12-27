@@ -30,7 +30,7 @@ function cleanRecord(r){
     duty:strArr(r.duty,6,20),nextDuty:strArr(r.nextDuty,6,20),
     visitors:visitors,patrol:str(r.patrol,2000),unfinished:str(r.unfinished,2000),
     fire:["无动火","一级动火","二级动火"].includes(r.fire)?r.fire:"无动火",
-    fireNote:str(r.fireNote,500),fireWork:str(r.fireWork,200),fireEquip:str(r.fireEquip,200),firePlace:str(r.firePlace,200),fireUnit:str(r.fireUnit,100),fireGuard:str(r.fireGuard,40),fireTicket:str(r.fireTicket,60),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
+    fireNote:str(r.fireNote,500),fireWork:str(r.fireWork,200),fireEquip:str(r.fireEquip,200),firePlace:str(r.firePlace,200),fireUnit:str(r.fireUnit,100),fireGuard:str(r.fireGuard,40),fireTicket:str(r.fireTicket,60),fireStatus:str(r.fireStatus,20),firePhoto:str(r.firePhoto,400000),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
     updated:Date.now()
   };
 }
@@ -65,7 +65,7 @@ export async function onRequestPost({request,env}){
   if(!auth(request,env))return json({error:"口令不对"},401);
   const u=new URL(request.url),date=u.searchParams.get("date")||"",shift=u.searchParams.get("shift")||"";
   if(!validDate(date)||!SHIFTS.includes(shift))return json({error:"参数不对"},400);
-  const body=await request.text();if(body.length>250000)return json({error:"数据太大"},413);
+  const body=await request.text();if(body.length>700000)return json({error:"数据太大"},413);
   let data;try{data=JSON.parse(body);}catch(e){return json({error:"格式不对"},400);}
   const rec=cleanRecord(data);
   await env.PATROL_KV.put(keyOf(date,shift),JSON.stringify(rec),{expirationTtl:TTL});
