@@ -905,7 +905,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button class="otToggle" id="overtimeToggle" type="button">加班（队长统计填写）</button>
 <div class="otPanel" id="overtimePanel">
 <h3>加班记录</h3>
-<div style="font-size:13px;color:#666">加班由队长统计和填写，队员不可填写。填写、删除都要输队长口令（队长单独设定，队员不知道）。</div>
+<div style="font-size:13px;color:#666">加班由队长统计和填写，其他人只能观看。填写、删除都要输队长口令（队长单独设定，队员不知道）。</div>
 <label>月份</label><input type="month" id="otMonth">
 <label>队长口令</label><input type="password" id="otCaptain" placeholder="队长口令">
 <div id="otSetCode"><label id="otSetLabel">首次使用：设定队长口令（至少4位，队员不要知道）</label><input type="password" id="otNewCode" placeholder="新队长口令"><button type="button" id="otSetBtn" style="margin-top:6px">设定/修改队长口令</button></div>
@@ -3196,18 +3196,7 @@ $("otMonth").value=thisMonth();$("atMonth").value=thisMonth();$("otDate").value=
 $("otMembers").innerHTML=MEMBERS.map(function(n){return '<div class="otMember" data-name="'+n+'"><img src="'+(PHOTOS[n]||"")+'" alt=""><div>'+n+'</div></div>';}).join("");
 $("otMembers").addEventListener("click",function(e){var el=e.target.closest(".otMember");if(!el)return;selMember=el.dataset.name;document.querySelectorAll(".otMember").forEach(function(x){x.classList.toggle("sel",x.dataset.name===selMember);});});
 function toggle(btn,panel,label){$(btn).addEventListener("click",function(){var p=$(panel);var open=p.style.display!=="block";p.style.display=open?"block":"none";this.textContent=label+(open?"（点开收起）":"");if(open&&panel==="overtimePanel")loadOt();});}
-$("overtimeToggle").addEventListener("click",function(){
-  var p=$("overtimePanel");
-  if(p.style.display==="block"){p.style.display="none";this.textContent="加班（队长统计填写）";return;}
-  var code=prompt("加班由队长统计填写。请输入队长口令：");
-  if(code===null)return;
-  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-captain-code":code},body:JSON.stringify({action:"verify"})})
-  .then(function(r){return r.json();}).then(function(j){
-    if(j.needSet){p.style.display="block";$("overtimeToggle").textContent="加班（队长统计填写）（点开收起）";loadOt();alert("队长口令还没设定，请在框里首次设定。");return;}
-    if(!j.ok){alert(j.error||"队长口令不对，队员不可打开。");return;}
-    $("otCaptain").value=code;p.style.display="block";$("overtimeToggle").textContent="加班（队长统计填写）（点开收起）";loadOt();
-  }).catch(function(){alert("验证失败，请检查网络重试。");});
-});
+toggle("overtimeToggle","overtimePanel","加班（队长统计填写）");
 toggle("attendToggle","attendPanel","生成考勤");
 function fetchMonth(month){return fetch("/api/overtime?month="+month,{headers:{"x-team-code":teamCode()}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"读取失败");return j;});});}
 function loadOt(){
