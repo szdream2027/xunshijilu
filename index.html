@@ -840,6 +840,9 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 #handoverPanel button.main{background:#375623;color:#fff;font-weight:bold;width:100%;padding:12px;font-size:17px;margin-top:12px}
 #handoverPanel .visit,#handoverPanel .passrow{border:1px dashed #9db98a;border-radius:10px;padding:9px;margin-bottom:8px}
 #handoverPanel .tag2{display:inline-block;background:#FCE4E4;color:#9C0006;border-radius:14px;padding:2px 9px;font-size:12px;margin-bottom:5px}
+#handoverPanel .labelrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 4px}
+#handoverPanel .labelrow h4{margin:0}
+#handoverPanel button.hoVoice{flex:none;width:auto;padding:5px 12px;font-size:13px;border-radius:16px;background:#375623;color:#fff;font-weight:bold}
 #handoverPanel .people{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0}
 #handoverPanel .person{text-align:center;font-size:13px}
 #handoverPanel .pava{width:52px;height:52px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 3px;border:2px solid #1d4e89;background:#1d4e89;color:#fff;line-height:52px;font-size:19px;font-weight:bold}
@@ -862,12 +865,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <h4>一、来访记录</h4><div id="hoVisitors"></div>
 <button type="button" id="hoAddVisit">＋ 新增来访</button>
 <h4>二、巡逻与事项</h4>
-<label>巡逻情况（自填）</label><button type="button" class="hoVoice" data-target="hoPatrol" style="width:100%;background:#375623;color:#fff;font-weight:bold;margin-bottom:6px">语音输入巡逻情况（点一下说话转文字）</button><textarea id="hoPatrol" rows="2" placeholder="如：水泵房、调压站巡逻情况正常"></textarea>
-<label>未完成工作（手写）</label><button type="button" class="hoVoice" data-target="hoUnfinished" style="width:100%;background:#375623;color:#fff;font-weight:bold;margin-bottom:6px">语音输入未完成工作（点一下说话转文字）</button><textarea id="hoUnfinished" rows="2" placeholder="如：第三方服务工作未完：……；检修工作未完：……（没有填无）"></textarea>
+<div class="labelrow"><label>巡逻情况（自填）</label><button type="button" class="hoVoice" data-target="hoPatrol">语音输入</button></div><textarea id="hoPatrol" rows="2" placeholder="如：水泵房、调压站巡逻情况正常"></textarea>
+<div class="labelrow"><label>未完成工作（手写）</label><button type="button" class="hoVoice" data-target="hoUnfinished">语音输入</button></div><textarea id="hoUnfinished" rows="2" placeholder="如：第三方服务工作未完：……；检修工作未完：……（没有填无）"></textarea>
 <div class="hrow"><div><label>动火情况（下拉分级）</label><select id="hoFire"><option>无动火</option><option>一级动火</option><option>二级动火</option></select></div>
 <div><label>动火说明（有动火时填）</label><input id="hoFireNote" placeholder="地点、作业单位、监护人"></div></div>
-<h4>三、工作重点（长期模板，可手写修改）</h4>
-<button type="button" class="hoVoice" data-target="hoKeypoints" style="width:100%;background:#375623;color:#fff;font-weight:bold;margin-bottom:6px;padding:12px;font-size:17px">语音输入工作重点（点一下说话转文字，说完可手写改）</button>
+<div class="labelrow"><h4>三、工作重点（长期模板，可手写修改）</h4><button type="button" class="hoVoice" data-target="hoKeypoints">语音输入</button></div>
 <textarea id="hoKeypoints" rows="11"></textarea>
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
 <h4>四、办理出入证（单位、办证人先手写，后自动保存下拉）</h4><div id="hoPasses"></div>
