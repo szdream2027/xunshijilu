@@ -3159,7 +3159,7 @@ $("hoSave").addEventListener("click",function(){
     if(!$("hoFirePlace").value.trim())miss.push("动火地点");
     if(!$("hoFireUnit").value.trim())miss.push("作业单位");
     if(!$("hoFireGuard").value.trim())miss.push("监护人");
-    if($("hoFireStatus").value==="动火已完成"&&!firePhotoData)miss.push("动火工作票照片（已完成必须拍照）");
+    if($("hoFireStatus").value==="动火已完成"&&!firePhotoData&&$("hoDate").value>"2026-12-27")miss.push("动火工作票照片（已完成必须拍照）");
     if(miss.length){msg("有动火必须填全："+miss.join("、")+"，填完才能保存。");return;}
   }
   if(!code()){msg("请先在上方云端分工处输入并保存队内口令。");return;}
