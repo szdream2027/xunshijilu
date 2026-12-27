@@ -30,7 +30,7 @@ function cleanRecord(r){
     duty:strArr(r.duty,6,20),nextDuty:strArr(r.nextDuty,6,20),
     visitors:visitors,patrol:str(r.patrol,2000),unfinished:str(r.unfinished,2000),
     fire:["无动火","一级动火","二级动火"].includes(r.fire)?r.fire:"无动火",
-    fireNote:str(r.fireNote,500),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
+    fireNote:str(r.fireNote,500),fireWork:str(r.fireWork,200),fireEquip:str(r.fireEquip,200),firePlace:str(r.firePlace,200),fireUnit:str(r.fireUnit,100),fireGuard:str(r.fireGuard,40),fireTicket:str(r.fireTicket,60),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
     updated:Date.now()
   };
 }
