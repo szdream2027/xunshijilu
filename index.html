@@ -1892,217 +1892,7 @@ document.getElementById("exportBtn").addEventListener("click", function(){
     extraExportHtml() +
     "<div class='sigline'>巡视人总签名：" + (roundSig ? "<img class='sg' src='" + roundSig + "' alt='巡视人总签名' />" : "（未签名）") + "</div>" +
     "<div class='foot'>本记录由巡视打卡页面导出，现场照片、实际完毕时间与巡视人总签名均包含在本文件内。</div>" +
-    "<script>
-(function(){
-var PRESET_UNITS=["访友","津粤施工","大鹏","送菜","香年保洁","厂区保洁","南天项目","中石化建"];
-var PRESET_HOSTS=["阳建顺","叶宗华","刘强","唐晓君","曾宪安","张永吉","吴华吉","刘凯","罗煜","郑子豪","黄天翔","郭锦城"];
-var DEFAULT_KP=[
-"1.加强备勤，时刻应对突发事件和紧急拉练。",
-"2.每个月周六白班值班同事要打扫门岗卫生，整理。（含应急器材室）",
-"3.领导交代永久禁止，所有探亲访友和外来人员禁止入住厂区宿舍。",
-"4.应急防爆器材室不能存放个人快递或物品、物资，各位同事知悉，如有需要报备刘队，刘队报备超总允许方可，否则倒查是哪位员工允许，将予处罚。",
-"5.各队员需悉知：治安保卫检查重点、消防检查重点、治安消防通道检查项，谨记重点。（书面在带班员日志书皮里）",
-"6.安保消防队巡查方法与工具及异常情况处置标准表，请各队员悉知并阅读内容。",
-"7.门岗值班人员必须熟知外来人员进出情况。",
-"8.送食材和送饭车可以正常4号门进出，物资进出厂从4号门进出需要厂员工陪同并登记方可进入。",
-"9.已经开始正式实行安保消防队巡视线上运行，今后巡视工作网页端完毕导出小文件版在群里，方便领导检查，不再另单独发巡视照片和文字在群里，仅一个网页文件（每日交接班电子记录仍旧在群里发）。导出完整记录在门岗座机电脑，座机电脑建立每日每班三条线巡视文件夹。",
-"10.保卫管理标准，警队全员人手一本，要熟记，要考试。"].join("\n");
-var SHIFTS=["白班","中班","夜班"];
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function code(){try{return localStorage.getItem("patrol-team-code")||"";}catch(e){return "";}}
-function msg(t){$("hoMsg").textContent=t;}
-function pad(n){return (n<10?"0":"")+n;}
-function fmtDate(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
-function curShift(){var h=new Date().getHours();return h>=16?"中班":(h>=8?"白班":"夜班");}
-function nextOf(date,shift){var i=SHIFTS.indexOf(shift);if(i<2)return{date:date,shift:SHIFTS[i+1]};
-  var d=new Date(date+"T12:00:00");d.setDate(d.getDate()+1);return{date:fmtDate(d),shift:"白班"};}
-function people(el,names,next){
-  el.innerHTML="";
-  (names||[]).forEach(function(n){
-    var p=document.createElement("div");p.className="person";
-    var ph=(window.__MEMBER_PHOTOS||{})[n];
-    if(ph){var img=document.createElement("img");img.className="pava"+(next?" next":"");img.src=ph;img.alt=n;p.appendChild(img);}
-    else{var s=document.createElement("span");s.className="pava"+(next?" next":"");s.textContent=n.charAt(0);p.appendChild(s);}
-    var t=document.createElement("div");t.textContent=n;p.appendChild(t);el.appendChild(p);
-  });
-}
-function fillDatalist(id,vals){$(id).innerHTML=vals.map(function(v){return '<option value="'+esc(v)+'">';}).join("");}
-function numOpts(n,max,unit){var s="";for(var i=0;i<=max;i++)s+='<option'+(i===n?" selected":"")+'>'+i+" "+unit+"</option>";return s;}
-function visitRow(v){
-  v=v||{};
-  var d=document.createElement("div");d.className="visit";
-  d.innerHTML=(v.carry?'<span class="tag2">上一班未离厂 · 自动结转</span>':"")+
-  '<div class="hrow"><div><label>单位/类别（手写或下拉）</label><input class="v-unit" list="hoUnits" value="'+esc(v.unit||"")+'"></div>'+
-  '<div><label>人数（下拉）</label><select class="v-num">'+numOpts(v.num||1,50,"人")+"</select></div>"+
-  '<div><label>接待人（手写或下拉）</label><input class="v-host" list="hoHosts" value="'+esc(v.host||"")+'"></div></div>'+
-  '<div class="hrow"><div><label>进厂（下拉选时）</label><input type="time" class="v-in" value="'+esc(v.inTime||"")+'"></div>'+
-  '<div><label>离厂（未离厂留空）</label><input type="time" class="v-out" value="'+esc(v.outTime||"")+'"></div>'+
-  '<div><label>&nbsp;</label><button type="button" class="v-del">删除此条</button></div></div>';
-  d.dataset.carry=v.carry?"1":"";
-  d.querySelector(".v-del").addEventListener("click",function(){d.remove();});
-  $("hoVisitors").appendChild(d);
-}
-function passRow(p){
-  p=p||{};
-  var d=document.createElement("div");d.className="passrow";
-  d.innerHTML='<div class="hrow"><div><label>单位（手写或下拉）</label><input class="p-unit" list="hoUnits" value="'+esc(p.unit||"")+'"></div>'+
-  '<div><label>办证人（手写或下拉）</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
-  '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div>"+
-  '<div><label>&nbsp;</label><button type="button" class="p-del">删除</button></div></div>';
-  d.querySelector(".p-del").addEventListener("click",function(){d.remove();});
-  $("hoPasses").appendChild(d);
-}
-function collect(){
-  var visitors=[];
-  document.querySelectorAll("#hoVisitors .visit").forEach(function(d){
-    var unit=d.querySelector(".v-unit").value.trim(),host=d.querySelector(".v-host").value.trim();
-    if(!unit&&!host)return;
-    visitors.push({unit:unit,num:parseInt(d.querySelector(".v-num").value)||0,host:host,
-      inTime:d.querySelector(".v-in").value,outTime:d.querySelector(".v-out").value,carry:d.dataset.carry==="1"});
-  });
-  var passes=[];
-  document.querySelectorAll("#hoPasses .passrow").forEach(function(d){
-    var unit=d.querySelector(".p-unit").value.trim();if(!unit)return;
-    passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),
-      count:parseInt(d.querySelector(".p-count").value)||0});
-  });
-  function names(id){return $(id).value.split(/[、,，\s]+/).filter(Boolean);}
-  return{duty:names("hoDuty"),nextDuty:names("hoNext"),visitors:visitors,
-    patrol:$("hoPatrol").value.trim(),unfinished:$("hoUnfinished").value.trim(),
-    fire:$("hoFire").value,fireNote:$("hoFireNote").value.trim(),
-    keypoints:$("hoKeypoints").value.trim(),passes:passes};
-}
-function genText(rec){
-  var date=$("hoDate").value,shift=$("hoShift").value;
-  var p=date.split("-"),next=nextOf(date,shift);
-  var lines=[parseInt(p[1])+"月"+parseInt(p[2])+"号 "+shift+"交接班","",
-    shift+"值班人员："+rec.duty.join("、"),
-    next.shift+"接班人员："+rec.nextDuty.join("、")];
-  var cur=rec.visitors.filter(function(v){return !v.carry;});
-  var carry=rec.visitors.filter(function(v){return v.carry;});
-  var total=cur.reduce(function(s,v){return s+v.num;},0);
-  lines.push("一、"+shift+"来访 "+total+" 人：");
-  cur.forEach(function(v){lines.push(v.unit+" "+v.num+"人，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
-  if(carry.length){
-    var left=carry.filter(function(v){return !v.outTime;});
-    lines.push("上一班未离厂 "+carry.reduce(function(s,v){return s+v.num;},0)+" 人"+(left.length?"，仍有 "+left.reduce(function(s,v){return s+v.num;},0)+" 人未离厂":"，已离厂")+"：");
-    carry.forEach(function(v){lines.push(v.unit+" "+v.num+"人，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
-  }
-  lines.push("","二、"+shift+"巡逻情况：",rec.patrol||"正常。","三、工作重点：",rec.keypoints,
-    "未完成工作："+(rec.unfinished||"无"),
-    "动火情况："+(rec.fire==="无动火"?"无":rec.fire+(rec.fireNote?"，"+rec.fireNote:"")),
-    "","四、办理出入证：");
-  rec.passes.forEach(function(x){lines.push(x.unit+"："+x.count+"张"+(x.who?"（"+x.who+"）":""));});
-  return lines.join("\n");
-}
-function api(path,opts){
-  opts=opts||{};opts.headers=Object.assign({"x-team-code":code()},opts.headers||{});
-  return fetch(path,opts).then(function(r){return r.json().then(function(j){
-    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
-}
-function rosterOf(date,shift){
-  return api("/api/state?date="+date+"&shift="+encodeURIComponent(shift))
-    .then(function(j){return j.roster||[];}).catch(function(){return [];});
-}
-function applyDict(dict){
-  dict=dict||{};
-  function uniq(a){return Array.from(new Set(a.filter(Boolean)));}
-  fillDatalist("hoUnits",uniq(PRESET_UNITS.concat(dict.units||[])));
-  fillDatalist("hoHosts",uniq(PRESET_HOSTS.concat(dict.hosts||[])));
-  fillDatalist("hoPassNames",uniq((dict.passNames||[]).concat(dict.hosts||[])));
-}
-function load(){
-  var date=$("hoDate").value,shift=$("hoShift").value;
-  if(!code()){msg("请先在上方云端分工处输入并保存队内口令，再打开交接班记录。");applyDict({});return;}
-  msg("正在加载…");
-  api("/api/handover?date="+date+"&shift="+encodeURIComponent(shift)).then(function(j){
-    applyDict(j.dict);
-    var rec=j.record;
-    $("hoVisitors").innerHTML="";$("hoPasses").innerHTML="";
-    if(rec){
-      $("hoDuty").value=(rec.duty||[]).join("、");$("hoNext").value=(rec.nextDuty||[]).join("、");
-      people($("hoDutyPeople"),rec.duty,false);people($("hoNextPeople"),rec.nextDuty,true);
-      (rec.visitors||[]).forEach(visitRow);
-      $("hoPatrol").value=rec.patrol||"";$("hoUnfinished").value=rec.unfinished||"";
-      $("hoFire").value=rec.fire||"无动火";$("hoFireNote").value=rec.fireNote||"";
-      $("hoKeypoints").value=rec.keypoints||DEFAULT_KP;
-      (rec.passes||[]).forEach(passRow);
-      msg("已加载本班已保存的记录，可修改后重新保存。");
-    }else{
-      $("hoPatrol").value="";$("hoUnfinished").value="";$("hoFire").value="无动火";$("hoFireNote").value="";
-      $("hoKeypoints").value=j.prevKeypoints||DEFAULT_KP;
-      (j.carry||[]).forEach(visitRow);
-      var next=nextOf(date,shift);
-      Promise.all([rosterOf(date,shift),rosterOf(next.date,next.shift)]).then(function(rs){
-        $("hoDuty").value=rs[0].join("、");$("hoNext").value=rs[1].join("、");
-        people($("hoDutyPeople"),rs[0],false);people($("hoNextPeople"),rs[1],true);
-      });
-      msg((j.carry&&j.carry.length)?"上一班有未离厂来访，已自动结转到下面，离厂后填离厂时间。":"新记录：人员已自动带出，填完保存生成。");
-    }
-    if(!$("hoVisitors").children.length)visitRow({});
-    if(!$("hoPasses").children.length)passRow({});
-  }).catch(function(e){msg("加载失败："+e.message+"。请确认口令已保存、网络正常。");applyDict({});});
-}
-$("hoDate").value=fmtDate(new Date());
-$("hoShift").value=curShift();
-$("hoKeypoints").value=DEFAULT_KP;
-applyDict({});
-$("handoverToggle").addEventListener("click",function(){
-  var p=$("handoverPanel");
-  var open=p.style.display!=="block";
-  p.style.display=open?"block":"none";
-  this.textContent=open?"交接班记录（点开收起）":"交接班记录（点开填写）";
-  if(open)load();
-});
-$("hoDate").addEventListener("change",load);
-$("hoShift").addEventListener("change",load);
-$("hoAddVisit").addEventListener("click",function(){visitRow({});});
-$("hoAddPass").addEventListener("click",function(){passRow({});});
-$("hoDuty").addEventListener("change",function(){people($("hoDutyPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),false);});
-$("hoNext").addEventListener("change",function(){people($("hoNextPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),true);});
-$("hoSave").addEventListener("click",function(){
-  if(!code()){msg("请先在上方云端分工处输入并保存队内口令。");return;}
-  var rec=collect();
-  msg("正在保存…");
-  api("/api/handover?date="+$("hoDate").value+"&shift="+encodeURIComponent($("hoShift").value),
-    {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(rec)})
-  .then(function(j){
-    applyDict(j.dict);
-    $("hoText").value=genText(j.record);
-    $("hoOut").style.display="block";
-    msg("已保存到云端。生成文本在下面，长按复制或点复制按钮发群。");
-    $("hoOut").scrollIntoView({behavior:"smooth"});
-  }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
-});
-$("hoPdf").addEventListener("click",function(){
-  var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
-  var text=genText(rec);
-  var w=window.open("","_blank");
-  if(!w){msg("浏览器拦住了PDF窗口，请允许弹出窗口后重试；或复制文本发群。");return;}
-  var body=esc(text).replace(/\n/g,"<br>");
-  w.document.write("<html><head><meta charset='utf-8'><title>"+date+"-"+shift+"-交接班记录</title>"+
-  "<style>@page{size:A4;margin:18mm}body{font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:#000}"+
-  "h1{text-align:center;font-size:21px;margin:0 0 14px}.sign{margin-top:36px;display:flex;justify-content:space-between}"+
-  "@media print{button{display:none}}</style></head><body>"+
-  "<h1>安保消防队交接班记录</h1><div>"+body+"</div>"+
-  "<div class='sign'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>"+
-  "<p style='text-align:center'><button onclick='window.print()' style='padding:10px 22px;font-size:16px'>打印 / 保存为PDF</button></p>"+
-  "<p style='color:#555;font-size:13px;text-align:center'>保存PDF时文件名用："+date+"-"+shift+"-交接班记录.pdf，存门岗座机「交接班记录」文件夹对应年月子文件夹，并把PDF发到群里。</p>"+
-  "</body></html>");
-  w.document.close();
-  msg("PDF页面已打开，点「打印/保存为PDF」，文件名用 "+date+"-"+shift+"-交接班记录.pdf，发群并存座机交接班记录文件夹。");
-});
-$("hoCopy").addEventListener("click",function(){
-  var t=$("hoText");t.select();t.setSelectionRange(0,t.value.length);
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t.value).then(function(){msg("已复制，去微信群粘贴发送。");},
-      function(){document.execCommand("copy");msg("已复制，去微信群粘贴发送。");});
-  }else{document.execCommand("copy");msg("已复制，去微信群粘贴发送。");}
-});
-})();
-</script>
-</body></html>";
+    "</body></html>";
   downloadBlob(new Blob([doc], { type:"text/html;charset=utf-8" }),
     "路线" + activeLine + "巡视记录-" + m.date + "-" + m.shift + m.round + ".html");
 });
@@ -3094,6 +2884,216 @@ setInterval(function(){var cur=shiftOfNow();
 setInterval(pull,30000);
 window.addEventListener("online",function(){if(dirty)push();else pull();});
 window.__cloudShared={st:function(){return st;},pruneStale:pruneStale,switchShift:switchShift,ctxKey:ctxKey,me:function(){return me;},myBannerText:myBannerText,slotState:slotState,render:render,pull:pull,push:push,mergeState:mergeState,evaluateMine:evaluateMine,clustersOf:clustersOf,autoProgress:autoProgress,diagText:diagText};
+})();
+</script>
+<script>
+(function(){
+var PRESET_UNITS=["访友","津粤施工","大鹏","送菜","香年保洁","厂区保洁","南天项目","中石化建"];
+var PRESET_HOSTS=["阳建顺","叶宗华","刘强","唐晓君","曾宪安","张永吉","吴华吉","刘凯","罗煜","郑子豪","黄天翔","郭锦城"];
+var DEFAULT_KP=[
+"1.加强备勤，时刻应对突发事件和紧急拉练。",
+"2.每个月周六白班值班同事要打扫门岗卫生，整理。（含应急器材室）",
+"3.领导交代永久禁止，所有探亲访友和外来人员禁止入住厂区宿舍。",
+"4.应急防爆器材室不能存放个人快递或物品、物资，各位同事知悉，如有需要报备刘队，刘队报备超总允许方可，否则倒查是哪位员工允许，将予处罚。",
+"5.各队员需悉知：治安保卫检查重点、消防检查重点、治安消防通道检查项，谨记重点。（书面在带班员日志书皮里）",
+"6.安保消防队巡查方法与工具及异常情况处置标准表，请各队员悉知并阅读内容。",
+"7.门岗值班人员必须熟知外来人员进出情况。",
+"8.送食材和送饭车可以正常4号门进出，物资进出厂从4号门进出需要厂员工陪同并登记方可进入。",
+"9.已经开始正式实行安保消防队巡视线上运行，今后巡视工作网页端完毕导出小文件版在群里，方便领导检查，不再另单独发巡视照片和文字在群里，仅一个网页文件（每日交接班电子记录仍旧在群里发）。导出完整记录在门岗座机电脑，座机电脑建立每日每班三条线巡视文件夹。",
+"10.保卫管理标准，警队全员人手一本，要熟记，要考试。"].join("\n");
+var SHIFTS=["白班","中班","夜班"];
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function code(){try{return localStorage.getItem("patrol-team-code")||"";}catch(e){return "";}}
+function msg(t){$("hoMsg").textContent=t;}
+function pad(n){return (n<10?"0":"")+n;}
+function fmtDate(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function curShift(){var h=new Date().getHours();return h>=16?"中班":(h>=8?"白班":"夜班");}
+function nextOf(date,shift){var i=SHIFTS.indexOf(shift);if(i<2)return{date:date,shift:SHIFTS[i+1]};
+  var d=new Date(date+"T12:00:00");d.setDate(d.getDate()+1);return{date:fmtDate(d),shift:"白班"};}
+function people(el,names,next){
+  el.innerHTML="";
+  (names||[]).forEach(function(n){
+    var p=document.createElement("div");p.className="person";
+    var ph=(window.__MEMBER_PHOTOS||{})[n];
+    if(ph){var img=document.createElement("img");img.className="pava"+(next?" next":"");img.src=ph;img.alt=n;p.appendChild(img);}
+    else{var s=document.createElement("span");s.className="pava"+(next?" next":"");s.textContent=n.charAt(0);p.appendChild(s);}
+    var t=document.createElement("div");t.textContent=n;p.appendChild(t);el.appendChild(p);
+  });
+}
+function fillDatalist(id,vals){$(id).innerHTML=vals.map(function(v){return '<option value="'+esc(v)+'">';}).join("");}
+function numOpts(n,max,unit){var s="";for(var i=0;i<=max;i++)s+='<option'+(i===n?" selected":"")+'>'+i+" "+unit+"</option>";return s;}
+function visitRow(v){
+  v=v||{};
+  var d=document.createElement("div");d.className="visit";
+  d.innerHTML=(v.carry?'<span class="tag2">上一班未离厂 · 自动结转</span>':"")+
+  '<div class="hrow"><div><label>单位/类别（手写或下拉）</label><input class="v-unit" list="hoUnits" value="'+esc(v.unit||"")+'"></div>'+
+  '<div><label>人数（下拉）</label><select class="v-num">'+numOpts(v.num||1,50,"人")+"</select></div>"+
+  '<div><label>接待人（手写或下拉）</label><input class="v-host" list="hoHosts" value="'+esc(v.host||"")+'"></div></div>'+
+  '<div class="hrow"><div><label>进厂（下拉选时）</label><input type="time" class="v-in" value="'+esc(v.inTime||"")+'"></div>'+
+  '<div><label>离厂（未离厂留空）</label><input type="time" class="v-out" value="'+esc(v.outTime||"")+'"></div>'+
+  '<div><label>&nbsp;</label><button type="button" class="v-del">删除此条</button></div></div>';
+  d.dataset.carry=v.carry?"1":"";
+  d.querySelector(".v-del").addEventListener("click",function(){d.remove();});
+  $("hoVisitors").appendChild(d);
+}
+function passRow(p){
+  p=p||{};
+  var d=document.createElement("div");d.className="passrow";
+  d.innerHTML='<div class="hrow"><div><label>单位（手写或下拉）</label><input class="p-unit" list="hoUnits" value="'+esc(p.unit||"")+'"></div>'+
+  '<div><label>办证人（手写或下拉）</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
+  '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div>"+
+  '<div><label>&nbsp;</label><button type="button" class="p-del">删除</button></div></div>';
+  d.querySelector(".p-del").addEventListener("click",function(){d.remove();});
+  $("hoPasses").appendChild(d);
+}
+function collect(){
+  var visitors=[];
+  document.querySelectorAll("#hoVisitors .visit").forEach(function(d){
+    var unit=d.querySelector(".v-unit").value.trim(),host=d.querySelector(".v-host").value.trim();
+    if(!unit&&!host)return;
+    visitors.push({unit:unit,num:parseInt(d.querySelector(".v-num").value)||0,host:host,
+      inTime:d.querySelector(".v-in").value,outTime:d.querySelector(".v-out").value,carry:d.dataset.carry==="1"});
+  });
+  var passes=[];
+  document.querySelectorAll("#hoPasses .passrow").forEach(function(d){
+    var unit=d.querySelector(".p-unit").value.trim();if(!unit)return;
+    passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),
+      count:parseInt(d.querySelector(".p-count").value)||0});
+  });
+  function names(id){return $(id).value.split(/[、,，\s]+/).filter(Boolean);}
+  return{duty:names("hoDuty"),nextDuty:names("hoNext"),visitors:visitors,
+    patrol:$("hoPatrol").value.trim(),unfinished:$("hoUnfinished").value.trim(),
+    fire:$("hoFire").value,fireNote:$("hoFireNote").value.trim(),
+    keypoints:$("hoKeypoints").value.trim(),passes:passes};
+}
+function genText(rec){
+  var date=$("hoDate").value,shift=$("hoShift").value;
+  var p=date.split("-"),next=nextOf(date,shift);
+  var lines=[parseInt(p[1])+"月"+parseInt(p[2])+"号 "+shift+"交接班","",
+    shift+"值班人员："+rec.duty.join("、"),
+    next.shift+"接班人员："+rec.nextDuty.join("、")];
+  var cur=rec.visitors.filter(function(v){return !v.carry;});
+  var carry=rec.visitors.filter(function(v){return v.carry;});
+  var total=cur.reduce(function(s,v){return s+v.num;},0);
+  lines.push("一、"+shift+"来访 "+total+" 人：");
+  cur.forEach(function(v){lines.push(v.unit+" "+v.num+"人，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
+  if(carry.length){
+    var left=carry.filter(function(v){return !v.outTime;});
+    lines.push("上一班未离厂 "+carry.reduce(function(s,v){return s+v.num;},0)+" 人"+(left.length?"，仍有 "+left.reduce(function(s,v){return s+v.num;},0)+" 人未离厂":"，已离厂")+"：");
+    carry.forEach(function(v){lines.push(v.unit+" "+v.num+"人，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
+  }
+  lines.push("","二、"+shift+"巡逻情况：",rec.patrol||"正常。","三、工作重点：",rec.keypoints,
+    "未完成工作："+(rec.unfinished||"无"),
+    "动火情况："+(rec.fire==="无动火"?"无":rec.fire+(rec.fireNote?"，"+rec.fireNote:"")),
+    "","四、办理出入证：");
+  rec.passes.forEach(function(x){lines.push(x.unit+"："+x.count+"张"+(x.who?"（"+x.who+"）":""));});
+  return lines.join("\n");
+}
+function api(path,opts){
+  opts=opts||{};opts.headers=Object.assign({"x-team-code":code()},opts.headers||{});
+  return fetch(path,opts).then(function(r){return r.json().then(function(j){
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
+}
+function rosterOf(date,shift){
+  return api("/api/state?date="+date+"&shift="+encodeURIComponent(shift))
+    .then(function(j){return j.roster||[];}).catch(function(){return [];});
+}
+function applyDict(dict){
+  dict=dict||{};
+  function uniq(a){return Array.from(new Set(a.filter(Boolean)));}
+  fillDatalist("hoUnits",uniq(PRESET_UNITS.concat(dict.units||[])));
+  fillDatalist("hoHosts",uniq(PRESET_HOSTS.concat(dict.hosts||[])));
+  fillDatalist("hoPassNames",uniq((dict.passNames||[]).concat(dict.hosts||[])));
+}
+function load(){
+  var date=$("hoDate").value,shift=$("hoShift").value;
+  if(!code()){msg("请先在上方云端分工处输入并保存队内口令，再打开交接班记录。");applyDict({});return;}
+  msg("正在加载…");
+  api("/api/handover?date="+date+"&shift="+encodeURIComponent(shift)).then(function(j){
+    applyDict(j.dict);
+    var rec=j.record;
+    $("hoVisitors").innerHTML="";$("hoPasses").innerHTML="";
+    if(rec){
+      $("hoDuty").value=(rec.duty||[]).join("、");$("hoNext").value=(rec.nextDuty||[]).join("、");
+      people($("hoDutyPeople"),rec.duty,false);people($("hoNextPeople"),rec.nextDuty,true);
+      (rec.visitors||[]).forEach(visitRow);
+      $("hoPatrol").value=rec.patrol||"";$("hoUnfinished").value=rec.unfinished||"";
+      $("hoFire").value=rec.fire||"无动火";$("hoFireNote").value=rec.fireNote||"";
+      $("hoKeypoints").value=rec.keypoints||DEFAULT_KP;
+      (rec.passes||[]).forEach(passRow);
+      msg("已加载本班已保存的记录，可修改后重新保存。");
+    }else{
+      $("hoPatrol").value="";$("hoUnfinished").value="";$("hoFire").value="无动火";$("hoFireNote").value="";
+      $("hoKeypoints").value=j.prevKeypoints||DEFAULT_KP;
+      (j.carry||[]).forEach(visitRow);
+      var next=nextOf(date,shift);
+      Promise.all([rosterOf(date,shift),rosterOf(next.date,next.shift)]).then(function(rs){
+        $("hoDuty").value=rs[0].join("、");$("hoNext").value=rs[1].join("、");
+        people($("hoDutyPeople"),rs[0],false);people($("hoNextPeople"),rs[1],true);
+      });
+      msg((j.carry&&j.carry.length)?"上一班有未离厂来访，已自动结转到下面，离厂后填离厂时间。":"新记录：人员已自动带出，填完保存生成。");
+    }
+    if(!$("hoVisitors").children.length)visitRow({});
+    if(!$("hoPasses").children.length)passRow({});
+  }).catch(function(e){msg("加载失败："+e.message+"。请确认口令已保存、网络正常。");applyDict({});});
+}
+$("hoDate").value=fmtDate(new Date());
+$("hoShift").value=curShift();
+$("hoKeypoints").value=DEFAULT_KP;
+applyDict({});
+$("handoverToggle").addEventListener("click",function(){
+  var p=$("handoverPanel");
+  var open=p.style.display!=="block";
+  p.style.display=open?"block":"none";
+  this.textContent=open?"交接班记录（点开收起）":"交接班记录（点开填写）";
+  if(open)load();
+});
+$("hoDate").addEventListener("change",load);
+$("hoShift").addEventListener("change",load);
+$("hoAddVisit").addEventListener("click",function(){visitRow({});});
+$("hoAddPass").addEventListener("click",function(){passRow({});});
+$("hoDuty").addEventListener("change",function(){people($("hoDutyPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),false);});
+$("hoNext").addEventListener("change",function(){people($("hoNextPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),true);});
+$("hoSave").addEventListener("click",function(){
+  if(!code()){msg("请先在上方云端分工处输入并保存队内口令。");return;}
+  var rec=collect();
+  msg("正在保存…");
+  api("/api/handover?date="+$("hoDate").value+"&shift="+encodeURIComponent($("hoShift").value),
+    {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(rec)})
+  .then(function(j){
+    applyDict(j.dict);
+    $("hoText").value=genText(j.record);
+    $("hoOut").style.display="block";
+    msg("已保存到云端。生成文本在下面，长按复制或点复制按钮发群。");
+    $("hoOut").scrollIntoView({behavior:"smooth"});
+  }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
+});
+$("hoPdf").addEventListener("click",function(){
+  var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
+  var text=genText(rec);
+  var w=window.open("","_blank");
+  if(!w){msg("浏览器拦住了PDF窗口，请允许弹出窗口后重试；或复制文本发群。");return;}
+  var body=esc(text).replace(/\n/g,"<br>");
+  w.document.write("<html><head><meta charset='utf-8'><title>"+date+"-"+shift+"-交接班记录</title>"+
+  "<style>@page{size:A4;margin:18mm}body{font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:#000}"+
+  "h1{text-align:center;font-size:21px;margin:0 0 14px}.sign{margin-top:36px;display:flex;justify-content:space-between}"+
+  "@media print{button{display:none}}</style></head><body>"+
+  "<h1>安保消防队交接班记录</h1><div>"+body+"</div>"+
+  "<div class='sign'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>"+
+  "<p style='text-align:center'><button onclick='window.print()' style='padding:10px 22px;font-size:16px'>打印 / 保存为PDF</button></p>"+
+  "<p style='color:#555;font-size:13px;text-align:center'>保存PDF时文件名用："+date+"-"+shift+"-交接班记录.pdf，存门岗座机「交接班记录」文件夹对应年月子文件夹，并把PDF发到群里。</p>"+
+  "</body></html>");
+  w.document.close();
+  msg("PDF页面已打开，点「打印/保存为PDF」，文件名用 "+date+"-"+shift+"-交接班记录.pdf，发群并存座机交接班记录文件夹。");
+});
+$("hoCopy").addEventListener("click",function(){
+  var t=$("hoText");t.select();t.setSelectionRange(0,t.value.length);
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t.value).then(function(){msg("已复制，去微信群粘贴发送。");},
+      function(){document.execCommand("copy");msg("已复制，去微信群粘贴发送。");});
+  }else{document.execCommand("copy");msg("已复制，去微信群粘贴发送。");}
+});
 })();
 </script>
 </body>
