@@ -808,6 +808,26 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <table><colgroup><col class="c-time"><col class="c-line"><col class="c-who"><col class="c-st"><col class="c-op"></colgroup><tr><th>出发时间</th><th>线路</th><th>认领人</th><th>状态</th><th>操作</th></tr><tbody id="slotRows"><tr><td colspan="5">正在加载分工表，请稍等…</td></tr></tbody></table>
 <div class="row" style="color:#666;font-size:13px">队长看这张表就是全班分工和状态。照片不上传云端，只同步分工和进度；没网时先存本机，有网自动同步。</div>
 </div>
+<div class="line-cards">
+    <button class="line-card ready" type="button" data-line-open="A">
+      <span class="line-card-tag">A线</span>
+      <span class="line-card-name">A线 · 外围设施</span>
+      <span class="line-card-route">门岗→4号门→停车场→水泵房→燃气管道→调压站→门岗</span>
+      <span class="line-card-meta"><span>点位数：10</span></span>
+    </button>
+    <button class="line-card ready" type="button" data-line-open="B">
+      <span class="line-card-tag">B线</span>
+      <span class="line-card-name">B线 · #5#6机组区域</span>
+      <span class="line-card-route">门岗→#6主变→#5燃机检修场地→#3炉→#10主变→氨水罐区→#6机→#5机厂房→门岗</span>
+      <span class="line-card-meta"><span>点位数：16</span></span>
+    </button>
+    <button class="line-card ready" type="button" data-line-open="C">
+      <span class="line-card-tag">C线</span>
+      <span class="line-card-name">C线 · #9#10机组区域</span>
+      <span class="line-card-route">门岗→5号主变→网控室（外）→8/10/9号机厂房→9号主变→3号厂高变→8号主变→板房→门岗</span>
+      <span class="line-card-meta"><span>点位数：26</span></span>
+    </button>
+  </div>
 <style>
 #handoverPanel{max-width:980px;margin:14px auto;padding:14px;background:#fff;border:2px solid #548235;border-radius:14px;font-family:sans-serif;color:#222;display:none}
 #handoverPanel h3{margin:0 0 8px;color:#375623}
@@ -856,26 +876,6 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" id="hoCopy" style="width:100%;margin-top:6px">复制文本</button>
 <button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button></div>
 </div>
-<div class="line-cards">
-    <button class="line-card ready" type="button" data-line-open="A">
-      <span class="line-card-tag">A线</span>
-      <span class="line-card-name">A线 · 外围设施</span>
-      <span class="line-card-route">门岗→4号门→停车场→水泵房→燃气管道→调压站→门岗</span>
-      <span class="line-card-meta"><span>点位数：10</span></span>
-    </button>
-    <button class="line-card ready" type="button" data-line-open="B">
-      <span class="line-card-tag">B线</span>
-      <span class="line-card-name">B线 · #5#6机组区域</span>
-      <span class="line-card-route">门岗→#6主变→#5燃机检修场地→#3炉→#10主变→氨水罐区→#6机→#5机厂房→门岗</span>
-      <span class="line-card-meta"><span>点位数：16</span></span>
-    </button>
-    <button class="line-card ready" type="button" data-line-open="C">
-      <span class="line-card-tag">C线</span>
-      <span class="line-card-name">C线 · #9#10机组区域</span>
-      <span class="line-card-route">门岗→5号主变→网控室（外）→8/10/9号机厂房→9号主变→3号厂高变→8号主变→板房→门岗</span>
-      <span class="line-card-meta"><span>点位数：26</span></span>
-    </button>
-  </div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
