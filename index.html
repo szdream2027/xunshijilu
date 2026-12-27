@@ -875,9 +875,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <h4>四、办理出入证（单位、办证人先手写，后自动保存下拉）</h4><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增单位</button>
 <div id="hoMsg"></div>
-<button type="button" class="main" id="hoSave">保存并生成交接班记录</button>
-<div id="hoOut"><label>生成文本，长按复制发群</label><textarea id="hoText" readonly></textarea>
-<button type="button" id="hoCopy" style="width:100%;margin-top:6px">复制文本</button>
+<button type="button" class="main" id="hoSave">保存交接班记录</button>
+<div id="hoOut">
 <button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button></div>
 </div>
 </section>
@@ -3069,9 +3068,8 @@ $("hoSave").addEventListener("click",function(){
     {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(rec)})
   .then(function(j){
     applyDict(j.dict);
-    $("hoText").value=genText(j.record);
     $("hoOut").style.display="block";
-    msg("已保存到云端。生成文本在下面，长按复制或点复制按钮发群。");
+    msg("已保存到云端。点下面按钮生成PDF文档，发群并存座机。");
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
 });
@@ -3091,7 +3089,7 @@ $("hoPdf").addEventListener("click",function(){
   function fallback(){
     cleanup();
     var w=window.open("","_blank");
-    if(!w){msg("PDF生成失败且窗口被拦，请允许弹出窗口重试，或复制文本发群。");return;}
+    if(!w){msg("PDF生成失败且窗口被拦，请允许弹出窗口重试，或稍后重试。");return;}
     w.document.write("<html><head><meta charset='utf-8'><title>"+fname+"</title></head><body style='font-family:sans-serif;line-height:1.9'>"+
       "<h1 style='text-align:center'>安保消防队交接班记录</h1><div>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
       "<p><button onclick='window.print()' style='padding:12px 24px;font-size:17px'>导出PDF（打印保存）</button></p></body></html>");
@@ -3133,13 +3131,6 @@ document.querySelectorAll(".hoVoice").forEach(function(btn){
     rec.onend=function(){btn.textContent=old;btn.disabled=false;};
     try{rec.start();}catch(e){btn.textContent=old;btn.disabled=false;msg("语音启动失败，请用键盘话筒键听写。");}
   });
-});
-$("hoCopy").addEventListener("click",function(){
-  var t=$("hoText");t.select();t.setSelectionRange(0,t.value.length);
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t.value).then(function(){msg("已复制，去微信群粘贴发送。");},
-      function(){document.execCommand("copy");msg("已复制，去微信群粘贴发送。");});
-  }else{document.execCommand("copy");msg("已复制，去微信群粘贴发送。");}
 });
 })();
 </script>
