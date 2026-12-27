@@ -853,7 +853,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <div id="hoMsg"></div>
 <button type="button" class="main" id="hoSave">保存并生成交接班记录</button>
 <div id="hoOut"><label>生成文本，长按复制发群</label><textarea id="hoText" readonly></textarea>
-<button type="button" id="hoCopy" style="width:100%;margin-top:6px">复制文本</button></div>
+<button type="button" id="hoCopy" style="width:100%;margin-top:6px">复制文本</button>
+<button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button></div>
 </div>
 <div class="line-cards">
     <button class="line-card ready" type="button" data-line-open="A">
@@ -2073,6 +2074,24 @@ $("hoSave").addEventListener("click",function(){
     msg("已保存到云端。生成文本在下面，长按复制或点复制按钮发群。");
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
+});
+$("hoPdf").addEventListener("click",function(){
+  var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
+  var text=genText(rec);
+  var w=window.open("","_blank");
+  if(!w){msg("浏览器拦住了PDF窗口，请允许弹出窗口后重试；或复制文本发群。");return;}
+  var body=esc(text).replace(/\n/g,"<br>");
+  w.document.write("<html><head><meta charset='utf-8'><title>"+date+"-"+shift+"-交接班记录</title>"+
+  "<style>@page{size:A4;margin:18mm}body{font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:#000}"+
+  "h1{text-align:center;font-size:21px;margin:0 0 14px}.sign{margin-top:36px;display:flex;justify-content:space-between}"+
+  "@media print{button{display:none}}</style></head><body>"+
+  "<h1>安保消防队交接班记录</h1><div>"+body+"</div>"+
+  "<div class='sign'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>"+
+  "<p style='text-align:center'><button onclick='window.print()' style='padding:10px 22px;font-size:16px'>打印 / 保存为PDF</button></p>"+
+  "<p style='color:#555;font-size:13px;text-align:center'>保存PDF时文件名用："+date+"-"+shift+"-交接班记录.pdf，存门岗座机「交接班记录」文件夹对应年月子文件夹，并把PDF发到群里。</p>"+
+  "</body></html>");
+  w.document.close();
+  msg("PDF页面已打开，点「打印/保存为PDF」，文件名用 "+date+"-"+shift+"-交接班记录.pdf，发群并存座机交接班记录文件夹。");
 });
 $("hoCopy").addEventListener("click",function(){
   var t=$("hoText");t.select();t.setSelectionRange(0,t.value.length);
