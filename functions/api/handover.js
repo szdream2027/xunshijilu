@@ -18,7 +18,7 @@ function prevShift(date,shift){
 function cleanRecord(r){
   r=r||{};
   const visitors=(Array.isArray(r.visitors)?r.visitors:[]).slice(0,50).map(v=>({
-    unit:str(v&&v.unit,40),num:Math.min(200,Math.max(0,parseInt(v&&v.num)||0)),
+    unit:str(v&&v.unit,40),name:str(v&&v.name,40),num:Math.min(200,Math.max(0,parseInt(v&&v.num)||0)),
     host:str(v&&v.host,40),inTime:str(v&&v.inTime,10),outTime:str(v&&v.outTime,10),
     carry:!!(v&&v.carry)
   })).filter(v=>v.unit||v.host);
@@ -36,13 +36,14 @@ function cleanRecord(r){
 }
 async function loadDict(env){
   try{const v=await env.PATROL_KV.get("handover:dict");if(v)return JSON.parse(v);}catch(e){}
-  return{units:[],hosts:[],passNames:[]};
+  return{units:[],hosts:[],passNames:[],visitorNames:[]};
 }
 function mergeDict(dict,rec){
   const add=(arr,vals)=>{const s=new Set(arr||[]);vals.forEach(v=>{if(v)s.add(v);});return Array.from(s).slice(-300);};
   dict.units=add(dict.units,[].concat(rec.visitors.map(v=>v.unit),rec.passes.map(p=>p.unit)));
   dict.hosts=add(dict.hosts,rec.visitors.map(v=>v.host));
   dict.passNames=add(dict.passNames,rec.passes.map(p=>p.who));
+  dict.visitorNames=add(dict.visitorNames,rec.visitors.map(v=>v.name));
   return dict;
 }
 export async function onRequestGet({request,env}){
