@@ -3148,7 +3148,7 @@ $("hoPdf").addEventListener("click",function(){
   var text=genText(rec);
   msg("正在生成PDF，请稍等…");
   var box=document.createElement("div");
-  box.style.cssText="position:fixed;left:-9999px;top:0;width:760px;background:#fff;color:#000;padding:36px;font-family:'Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9";
+  box.style.cssText="position:fixed;left:0;top:0;z-index:-1;width:794px;background:#fff;color:#000;padding:42px 48px;box-sizing:border-box;font-family:'Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9";
   box.innerHTML="<h1 style='text-align:center;font-size:23px;margin:0 0 16px'>安保消防队交接班记录</h1><div>"+
     esc(text).replace(/\n/g,"<br>")+"</div>"+
     sigHtml(rec);
@@ -3171,13 +3171,13 @@ $("hoPdf").addEventListener("click",function(){
     return html2canvas(box,{scale:2,backgroundColor:"#ffffff"});
   }).then(function(canvas){
     var pdf=new window.jspdf.jsPDF("p","mm","a4");
-    var pageW=210,pageH=297,imgW=pageW-24;
+    var pageW=210,pageH=297,imgW=pageW-16;
     var imgH=canvas.height*imgW/canvas.width;
     var img=canvas.toDataURL("image/jpeg",0.92);
-    var y=12,left=imgH;
-    pdf.addImage(img,"JPEG",12,y,imgW,imgH);
-    left-= (pageH-24);
-    while(left>0){y=12-(imgH-left);pdf.addPage();pdf.addImage(img,"JPEG",12,y,imgW,imgH);left-=(pageH-24);}
+    var y=8,left=imgH;
+    pdf.addImage(img,"JPEG",8,y,imgW,imgH);
+    left-= (pageH-16);
+    while(left>0){y=8-(imgH-left);pdf.addPage();pdf.addImage(img,"JPEG",8,y,imgW,imgH);left-=(pageH-16);}
     pdf.save(fname);
     cleanup();
     msg("PDF已导出下载："+fname+"。把PDF发到群里，并存门岗座机「交接班记录」文件夹对应年月子文件夹。手机上在下载列表或文件里找，座机浏览器下载后移入存档文件夹。");
