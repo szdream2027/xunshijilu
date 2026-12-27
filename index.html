@@ -863,11 +863,15 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" id="hoAddVisit">＋ 新增来访</button>
 <h4>二、巡逻与事项</h4>
 <label>巡逻情况（自填）</label><textarea id="hoPatrol" rows="2" placeholder="如：水泵房、调压站巡逻情况正常"></textarea>
+<button type="button" class="hoVoice" data-target="hoPatrol">语音输入巡逻情况</button>
 <label>未完成工作（手写）</label><textarea id="hoUnfinished" rows="2" placeholder="如：第三方服务工作未完：……；检修工作未完：……（没有填无）"></textarea>
+<button type="button" class="hoVoice" data-target="hoUnfinished">语音输入未完成工作</button>
 <div class="hrow"><div><label>动火情况（下拉分级）</label><select id="hoFire"><option>无动火</option><option>一级动火</option><option>二级动火</option></select></div>
 <div><label>动火说明（有动火时填）</label><input id="hoFireNote" placeholder="地点、作业单位、监护人"></div></div>
 <h4>三、工作重点（长期模板，可手写修改）</h4>
 <textarea id="hoKeypoints" rows="11"></textarea>
+<button type="button" class="hoVoice" data-target="hoKeypoints">语音输入工作重点（说完可手写改）</button>
+<div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
 <h4>四、办理出入证（单位、办证人先手写，后自动保存下拉）</h4><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增单位</button>
 <div id="hoMsg"></div>
@@ -3069,23 +3073,64 @@ $("hoSave").addEventListener("click",function(){
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
 });
+function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
 $("hoPdf").addEventListener("click",function(){
   var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
+  var fname=date+"-"+shift+"-交接班记录.pdf";
   var text=genText(rec);
-  var w=window.open("","_blank");
-  if(!w){msg("浏览器拦住了PDF窗口，请允许弹出窗口后重试；或复制文本发群。");return;}
-  var body=esc(text).replace(/\n/g,"<br>");
-  w.document.write("<html><head><meta charset='utf-8'><title>"+date+"-"+shift+"-交接班记录</title>"+
-  "<style>@page{size:A4;margin:18mm}body{font-family:'Microsoft YaHei',sans-serif;font-size:15px;line-height:1.9;color:#000}"+
-  "h1{text-align:center;font-size:21px;margin:0 0 14px}.sign{margin-top:36px;display:flex;justify-content:space-between}"+
-  "@media print{button{display:none}}</style></head><body>"+
-  "<h1>安保消防队交接班记录</h1><div>"+body+"</div>"+
-  "<div class='sign'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>"+
-  "<p style='text-align:center'><button onclick='window.print()' style='padding:10px 22px;font-size:16px'>打印 / 保存为PDF</button></p>"+
-  "<p style='color:#555;font-size:13px;text-align:center'>保存PDF时文件名用："+date+"-"+shift+"-交接班记录.pdf，存门岗座机「交接班记录」文件夹对应年月子文件夹，并把PDF发到群里。</p>"+
-  "</body></html>");
-  w.document.close();
-  msg("PDF页面已打开，点「打印/保存为PDF」，文件名用 "+date+"-"+shift+"-交接班记录.pdf，发群并存座机交接班记录文件夹。");
+  msg("正在生成PDF，请稍等…");
+  var box=document.createElement("div");
+  box.style.cssText="position:fixed;left:-9999px;top:0;width:760px;background:#fff;color:#000;padding:36px;font-family:'Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9";
+  box.innerHTML="<h1 style='text-align:center;font-size:23px;margin:0 0 16px'>安保消防队交接班记录</h1><div>"+
+    esc(text).replace(/\n/g,"<br>")+"</div>"+
+    "<div style='margin-top:44px;display:flex;justify-content:space-between'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>";
+  document.body.appendChild(box);
+  function cleanup(){box.remove();}
+  function fallback(){
+    cleanup();
+    var w=window.open("","_blank");
+    if(!w){msg("PDF生成失败且窗口被拦，请允许弹出窗口重试，或复制文本发群。");return;}
+    w.document.write("<html><head><meta charset='utf-8'><title>"+fname+"</title></head><body style='font-family:sans-serif;line-height:1.9'>"+
+      "<h1 style='text-align:center'>安保消防队交接班记录</h1><div>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
+      "<p><button onclick='window.print()' style='padding:12px 24px;font-size:17px'>导出PDF（打印保存）</button></p></body></html>");
+    w.document.close();
+    msg("已打开PDF导出页，点绿色导出按钮保存，文件名用 "+fname);
+  }
+  Promise.all([
+    loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+    loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+  ]).then(function(){
+    return html2canvas(box,{scale:2,backgroundColor:"#ffffff"});
+  }).then(function(canvas){
+    var pdf=new window.jspdf.jsPDF("p","mm","a4");
+    var pageW=210,pageH=297,imgW=pageW-24;
+    var imgH=canvas.height*imgW/canvas.width;
+    var img=canvas.toDataURL("image/jpeg",0.92);
+    var y=12,left=imgH;
+    pdf.addImage(img,"JPEG",12,y,imgW,imgH);
+    left-= (pageH-24);
+    while(left>0){y=12-(imgH-left);pdf.addPage();pdf.addImage(img,"JPEG",12,y,imgW,imgH);left-=(pageH-24);}
+    pdf.save(fname);
+    cleanup();
+    msg("PDF已导出下载："+fname+"。把PDF发到群里，并存门岗座机「交接班记录」文件夹对应年月子文件夹。手机上在下载列表或文件里找，座机浏览器下载后移入存档文件夹。");
+  }).catch(fallback);
+});
+document.querySelectorAll(".hoVoice").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var target=$(btn.dataset.target);
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){msg("这个浏览器不支持语音识别，请点输入框，用手机键盘上的话筒键听写，文字一样能改。");target.focus();return;}
+    var rec=new SR();rec.lang="zh-CN";rec.interimResults=false;rec.continuous=false;
+    var old=btn.textContent;btn.textContent="正在听，请说话…（说完自动转文字）";btn.disabled=true;
+    rec.onresult=function(e){
+      var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;
+      if(t){target.value=(target.value?target.value.replace(/\s+$/,"")+"\n":"")+t;}
+      msg("语音已转成文字加到框里，可手写修改。");
+    };
+    rec.onerror=function(e){msg("语音识别没成功（"+e.error+"），请允许麦克风权限，或用键盘话筒键听写。");};
+    rec.onend=function(){btn.textContent=old;btn.disabled=false;};
+    try{rec.start();}catch(e){btn.textContent=old;btn.disabled=false;msg("语音启动失败，请用键盘话筒键听写。");}
+  });
 });
 $("hoCopy").addEventListener("click",function(){
   var t=$("hoText");t.select();t.setSelectionRange(0,t.value.length);
