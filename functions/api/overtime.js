@@ -44,6 +44,12 @@ export async function onRequestPost({request,env}){
     await env.PATROL_KV.put("captain:code",await hash(code));
     return json({ok:true});
   }
+  if(data.action==="verify"){
+    const set=!!await env.PATROL_KV.get("captain:code");
+    if(!set)return json({ok:false,needSet:true});
+    if(!await captainOk(request,env))return json({error:"队长口令不对"},401);
+    return json({ok:true});
+  }
   if(!await captainOk(request,env))return json({error:"队长口令不对，队员不可填写"},401);
   let entries=await loadEntries(env);
   if(data.action==="add"){
