@@ -854,6 +854,23 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 #handoverPanel .pava.next{border-color:#548235}
 #handoverToggle{display:block;width:100%;max-width:980px;margin:14px auto 0;padding:14px;border:0;border-radius:14px;background:#375623;color:#fff;font-size:18px;font-weight:bold;cursor:pointer;font-family:sans-serif}
 #hoMsg{font-size:14px;margin:8px 0;color:#375623}
+
+.otToggle{display:block;width:100%;max-width:980px;margin:12px auto 0;padding:14px;border:0;border-radius:14px;background:#375623;color:#fff;font-size:18px;font-weight:bold;cursor:pointer;font-family:sans-serif}
+.otPanel{max-width:980px;margin:14px auto;padding:14px;background:#fff;border:2px solid #548235;border-radius:14px;font-family:sans-serif;color:#222;display:none}
+.otPanel h3{margin:0 0 8px;color:#375623}
+.otPanel label{font-size:13px;color:#555;display:block;margin:8px 0 3px}
+.otPanel input,.otPanel select{width:100%;padding:8px;border:1px solid #999;border-radius:8px;font-size:15px;box-sizing:border-box;background:#fff;color:#222}
+.otPanel button{padding:8px 14px;border:1px solid #548235;background:#eaf3e2;border-radius:8px;font-size:15px;cursor:pointer}
+.otPanel button.main{background:#375623;color:#fff;font-weight:bold;width:100%;padding:12px;font-size:17px;margin-top:12px}
+.otMembers{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.otMember{text-align:center;width:64px;cursor:pointer}
+.otMember img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:3px solid transparent}
+.otMember.sel img{border-color:#375623}
+.otMember div{font-size:13px}
+.otCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.otCard{border:1px solid #cfe0c0;border-radius:12px;padding:10px;text-align:center}
+.otCard img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.otEntry{border-bottom:1px solid #e3ecd9;padding:8px 0;font-size:14px}
 #hoOut{display:none;margin-top:10px}#hoOut textarea{height:340px;font-size:14px;line-height:1.6}
 </style>
 <button id="handoverToggle" type="button">交接班记录（点开填写）</button>
@@ -883,6 +900,31 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="hoSave">保存交接班记录</button>
 <div id="hoOut">
 <button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button></div>
+</div>
+
+<button class="otToggle" id="overtimeToggle" type="button">加班（队长统计填写）</button>
+<div class="otPanel" id="overtimePanel">
+<h3>加班记录</h3>
+<div style="font-size:13px;color:#666">加班由队长统计和填写，队员不可填写。填写、删除都要输队长口令（队长单独设定，队员不知道）。</div>
+<label>月份</label><input type="month" id="otMonth">
+<label>队长口令</label><input type="password" id="otCaptain" placeholder="队长口令">
+<div id="otSetCode" style="display:none"><label>首次使用：设定队长口令（至少4位，队员不要知道）</label><input type="password" id="otNewCode" placeholder="新队长口令"><button type="button" id="otSetBtn" style="margin-top:6px">设定队长口令</button></div>
+<label>选择队员（点头像）</label><div class="otMembers" id="otMembers"></div>
+<label>加班日期</label><input type="date" id="otDate">
+<label>加班事项</label><input id="otItem" placeholder="做了什么事项">
+<label>时长（小时，可填小数如1.5）</label><input type="number" id="otHours" min="0" step="0.5" placeholder="如 2">
+<div id="otMsg" style="font-size:14px;margin:8px 0;color:#375623"></div>
+<button type="button" class="main" id="otAdd">保存加班记录</button>
+<h4 style="color:#375623">本月加班明细与总时长</h4><div id="otList"></div>
+</div>
+<button class="otToggle" id="attendToggle" type="button">生成考勤</button>
+<div class="otPanel" id="attendPanel">
+<h3>生成考勤</h3>
+<div style="font-size:13px;color:#666">自动生成，不可手动改写：按交接班记录本班值班人员计算，每班8小时，再加队长填写的加班时长。</div>
+<label>月份</label><input type="month" id="atMonth">
+<div id="atMsg" style="font-size:14px;margin:8px 0;color:#375623"></div>
+<button type="button" class="main" id="atGen">生成本月考勤</button>
+<div class="otCards" id="atCards"></div>
 </div>
 </section>
 <script>
@@ -3136,6 +3178,63 @@ document.querySelectorAll(".hoVoice").forEach(function(btn){
     rec.onend=function(){btn.textContent=old;btn.disabled=false;};
     try{rec.start();}catch(e){btn.textContent=old;btn.disabled=false;msg("语音启动失败，请用键盘话筒键听写。");}
   });
+});
+})();
+</script>
+
+<script>
+(function(){
+var MEMBERS=["吴华吉","张永吉","唐晓君","曾宪安","刘凯","罗煜","郑子豪","黄天翔","阳建顺","郭锦城"];
+var PHOTOS=window.__MEMBER_PHOTOS||{};
+function $(id){return document.getElementById(id);}
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function teamCode(){try{return localStorage.getItem("patrol-team-code")||"";}catch(e){return "";}}
+function thisMonth(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+var selMember="";
+$("otMonth").value=thisMonth();$("atMonth").value=thisMonth();$("otDate").value=today();
+$("otMembers").innerHTML=MEMBERS.map(function(n){return '<div class="otMember" data-name="'+n+'"><img src="'+(PHOTOS[n]||"")+'" alt=""><div>'+n+'</div></div>';}).join("");
+$("otMembers").addEventListener("click",function(e){var el=e.target.closest(".otMember");if(!el)return;selMember=el.dataset.name;document.querySelectorAll(".otMember").forEach(function(x){x.classList.toggle("sel",x.dataset.name===selMember);});});
+function toggle(btn,panel,label){$(btn).addEventListener("click",function(){var p=$(panel);var open=p.style.display!=="block";p.style.display=open?"block":"none";this.textContent=label+(open?"（点开收起）":"");if(open&&panel==="overtimePanel")loadOt();});}
+toggle("overtimeToggle","overtimePanel","加班（队长统计填写）");
+toggle("attendToggle","attendPanel","生成考勤");
+function fetchMonth(month){return fetch("/api/overtime?month="+month,{headers:{"x-team-code":teamCode()}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"读取失败");return j;});});}
+function loadOt(){
+  fetchMonth($("otMonth").value).then(function(j){
+    $("otSetCode").style.display=j.captainSet?"none":"block";
+    var totals={};j.entries.forEach(function(e){totals[e.name]=(totals[e.name]||0)+e.hours;});
+    var html=MEMBERS.filter(function(n){return totals[n];}).map(function(n){return "<div class='otEntry'><b>"+n+"</b> 本月加班总时长 "+totals[n]+" 小时</div>";}).join("");
+    html+=j.entries.slice().sort(function(a,b){return a.date<b.date?1:-1;}).map(function(e){
+      return "<div class='otEntry'>"+esc(e.date)+" "+esc(e.name)+"："+esc(e.item)+"，"+e.hours+"小时 <button type='button' data-del='"+e.id+"'>删除</button></div>";}).join("");
+    $("otList").innerHTML=html||"<div class='otEntry'>本月暂无加班记录</div>";
+  }).catch(function(e){$("otMsg").textContent=e.message+"（先在上方云端分工处保存队内口令）";});
+}
+$("otMonth").addEventListener("change",loadOt);
+$("otSetBtn").addEventListener("click",function(){
+  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-team-code":teamCode()},body:JSON.stringify({action:"setcode",code:$("otNewCode").value})})
+  .then(function(r){return r.json();}).then(function(j){$("otMsg").textContent=j.ok?"队长口令已设定，填加班时在上面输这个口令。":(j.error||"设定失败");if(j.ok){$("otCaptain").value=$("otNewCode").value;loadOt();}});
+});
+$("otAdd").addEventListener("click",function(){
+  if(!selMember){$("otMsg").textContent="先点头像选队员。";return;}
+  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-captain-code":$("otCaptain").value},
+    body:JSON.stringify({action:"add",name:selMember,date:$("otDate").value,item:$("otItem").value,hours:parseFloat($("otHours").value)})})
+  .then(function(r){return r.json();}).then(function(j){$("otMsg").textContent=j.ok?"已保存加班记录。":(j.error||"保存失败");if(j.ok){$("otItem").value="";$("otHours").value="";loadOt();}});
+});
+$("otList").addEventListener("click",function(e){
+  var id=e.target.dataset&&e.target.dataset.del;if(!id)return;
+  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-captain-code":$("otCaptain").value},body:JSON.stringify({action:"delete",id:id})})
+  .then(function(r){return r.json();}).then(function(j){$("otMsg").textContent=j.ok?"已删除。":(j.error||"删除失败");if(j.ok)loadOt();});
+});
+$("atGen").addEventListener("click",function(){
+  fetchMonth($("atMonth").value).then(function(j){
+    var ot={};j.entries.forEach(function(e){ot[e.name]=(ot[e.name]||0)+e.hours;});
+    $("atCards").innerHTML=MEMBERS.map(function(n){
+      var shifts=j.shifts[n]||0,base=shifts*8,over=ot[n]||0;
+      return "<div class='otCard'><img src='"+(PHOTOS[n]||"")+"' alt=''><div><b>"+n+"</b></div>"+
+      "<div>值班 "+shifts+" 班 × 8小时 = "+base+" 小时</div><div>加班 "+over+" 小时</div>"+
+      "<div style='font-size:18px;color:#375623'><b>总时长 "+(base+over)+" 小时</b></div></div>";}).join("");
+    $("atMsg").textContent="已生成 "+$("atMonth").value+" 考勤（自动计算，不可手动改写）。";
+  }).catch(function(e){$("atMsg").textContent=e.message+"（先在上方云端分工处保存队内口令）";});
 });
 })();
 </script>
