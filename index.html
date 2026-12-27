@@ -941,6 +941,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261228</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3185,39 +3186,73 @@ $("hoPdf").addEventListener("click",function(){
   var fname=date+"-"+shift+"-交接班记录.pdf";
   var text=genText(rec);
   msg("正在生成PDF，请稍等…");
-  var box=document.createElement("div");
-  box.style.cssText="position:fixed;left:0;top:0;z-index:-1;width:794px;background:#fff;color:#000;padding:42px 48px;box-sizing:border-box;font-family:'Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9";
-  box.innerHTML="<h1 style='text-align:center;font-size:23px;margin:0 0 16px'>安保消防队交接班记录</h1><div>"+
-    esc(text).replace(/\n/g,"<br>")+"</div>"+
-    (rec.firePhoto?"<div style='margin-top:18px'><b>动火工作票照片：</b><br><img src='"+rec.firePhoto+"' style='width:100%'></div>":"")+sigHtml(rec);
-  document.body.appendChild(box);
-  function cleanup(){box.remove();}
   function fallback(){
-    cleanup();
     var w=window.open("","_blank");
     if(!w){msg("PDF生成失败且窗口被拦，请允许弹出窗口重试，或稍后重试。");return;}
-    w.document.write("<html><head><meta charset='utf-8'><title>"+fname+"</title></head><body style='font-family:sans-serif;line-height:1.9'>"+
-      "<h1 style='text-align:center'>安保消防队交接班记录</h1><div>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
+    w.document.write("<html><head><meta charset='utf-8'><title>"+fname+"</title><style>@page{size:A4;margin:15mm}body{font-family:sans-serif;font-size:15px;line-height:1.9;margin:0}img{max-width:100%}</style></head><body>"+
+      "<h1 style='text-align:center;font-size:22px'>安保消防队交接班记录</h1><div>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
+      (rec.firePhoto?"<div style='margin-top:18px'><b>动火工作票照片：</b><br><img src='"+rec.firePhoto+"' style='width:100%'></div>":"")+
       sigHtml(rec)+"<p><button onclick='window.print()' style='padding:12px 24px;font-size:17px'>导出PDF（打印保存）</button></p></body></html>");
     w.document.close();
-    msg("已打开PDF导出页，点绿色导出按钮保存，文件名用 "+fname);
+    msg("已打开PDF导出页，点导出按钮保存，文件名用 "+fname);
   }
-  Promise.all([
-    loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
-    loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
-  ]).then(function(){
-    return html2canvas(box,{scale:2,backgroundColor:"#ffffff"});
-  }).then(function(canvas){
+  /* 直接用canvas按A4整页宽排版绘制，不依赖屏幕宽度，避免手机上文字只占左半页 */
+  function loadImg(src){return new Promise(function(res){if(!src){res(null);return;}var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=src;});}
+  Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),
+               loadImg(rec.firePhoto),loadImg(rec.sigOut),loadImg(rec.sigIn)])
+  .then(function(r){
+    var fireImg=r[1],sigOutImg=r[2],sigInImg=r[3];
+    var W=794,PAD=57,CW=W-PAD*2,SCALE=2;
+    var meas=document.createElement("canvas").getContext("2d");
+    var FONT="16px 'Microsoft YaHei','PingFang SC',sans-serif";
+    meas.font=FONT;
+    var items=[]; /* {h, draw(ctx,y)} y为该项顶部 */
+    items.push({h:56,draw:function(ctx,y){ctx.font="bold 23px 'Microsoft YaHei','PingFang SC',sans-serif";ctx.textAlign="center";ctx.fillText("安保消防队交接班记录",W/2,y+30);ctx.textAlign="left";}});
+    text.split("\n").forEach(function(para){
+      if(!para.trim()){items.push({h:14,draw:function(){}});return;}
+      var line="";
+      for(var i=0;i<para.length;i++){
+        var ch=para[i];
+        if(meas.measureText(line+ch).width>CW&&line&&"。，、；：！？）】》".indexOf(ch)<0){
+          (function(t){items.push({h:30,draw:function(ctx,y){ctx.font=FONT;ctx.fillText(t,PAD,y+21);}});})(line);
+          line=ch;
+        }else line+=ch;
+      }
+      if(line)(function(t){items.push({h:30,draw:function(ctx,y){ctx.font=FONT;ctx.fillText(t,PAD,y+21);}});})(line);
+    });
+    if(fireImg){
+      var fh=Math.min(880,CW*fireImg.height/fireImg.width);
+      var fw=fh*fireImg.width/fireImg.height; if(fw>CW){fw=CW;fh=CW*fireImg.height/fireImg.width;}
+      items.push({h:34,draw:function(ctx,y){ctx.font="bold "+FONT;ctx.fillText("动火工作票照片：",PAD,y+22);}});
+      items.push({h:fh+10,draw:function(ctx,y){ctx.drawImage(fireImg,PAD,y,fw,fh);}});
+    }
+    items.push({h:110,draw:function(ctx,y){
+      ctx.font=FONT;
+      ctx.fillText("交班人签名：",PAD,y+62);
+      if(sigOutImg)ctx.drawImage(sigOutImg,PAD+104,y+8,180,66);else ctx.fillText("＿＿＿＿＿＿",PAD+104,y+62);
+      var x2=W/2+20;
+      ctx.fillText("接班人签名：",x2,y+62);
+      if(sigInImg)ctx.drawImage(sigInImg,x2+104,y+8,180,66);else ctx.fillText("＿＿＿＿＿＿",x2+104,y+62);
+    }});
+    var PAGE_H=Math.round(794*297/210),TOP=42,BOT=42,AVAIL=PAGE_H-TOP-BOT;
+    var pages=[],cur=[],used=0;
+    items.forEach(function(it){
+      if(used+it.h>AVAIL&&cur.length){pages.push(cur);cur=[];used=0;}
+      cur.push(it);used+=it.h;
+    });
+    if(cur.length)pages.push(cur);
     var pdf=new window.jspdf.jsPDF("p","mm","a4");
-    var pageW=210,pageH=297,imgW=pageW-16;
-    var imgH=canvas.height*imgW/canvas.width;
-    var img=canvas.toDataURL("image/jpeg",0.92);
-    var y=8,left=imgH;
-    pdf.addImage(img,"JPEG",8,y,imgW,imgH);
-    left-= (pageH-16);
-    while(left>0){y=8-(imgH-left);pdf.addPage();pdf.addImage(img,"JPEG",8,y,imgW,imgH);left-=(pageH-16);}
+    pages.forEach(function(page,pi){
+      var c=document.createElement("canvas");c.width=W*SCALE;c.height=PAGE_H*SCALE;
+      var ctx=c.getContext("2d");ctx.scale(SCALE,SCALE);
+      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,PAGE_H);
+      ctx.fillStyle="#000000";ctx.textBaseline="alphabetic";
+      var y=TOP;
+      page.forEach(function(it){it.draw(ctx,y);y+=it.h;});
+      if(pi>0)pdf.addPage();
+      pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
+    });
     pdf.save(fname);
-    cleanup();
     msg("PDF已导出下载："+fname+"。把PDF发到群里，并存门岗座机「交接班记录」文件夹对应年月子文件夹。手机上在下载列表或文件里找，座机浏览器下载后移入存档文件夹。");
   }).catch(fallback);
 });
