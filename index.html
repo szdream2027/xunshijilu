@@ -896,6 +896,9 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
 <h4>四、办理出入证（单位、办证人先手写，后自动保存下拉）</h4><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增单位</button>
+<h4>五、交班与接班签字（手指手写）</h4>
+<div class="hrow"><div><label>交班人签字</label><canvas id="hoSigOut" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigOutClear">清除重签</button></div>
+<div><label>接班人签字</label><canvas id="hoSigIn" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigInClear">清除重签</button></div></div>
 <div id="hoMsg"></div>
 <button type="button" class="main" id="hoSave">保存交接班记录</button>
 <div id="hoOut">
@@ -3016,7 +3019,7 @@ function collect(){
   return{duty:names("hoDuty"),nextDuty:names("hoNext"),visitors:visitors,
     patrol:$("hoPatrol").value.trim(),unfinished:$("hoUnfinished").value.trim(),
     fire:$("hoFire").value,fireNote:$("hoFireNote").value.trim(),
-    keypoints:$("hoKeypoints").value.trim(),passes:passes};
+    keypoints:$("hoKeypoints").value.trim(),passes:passes,sigOut:sigData("hoSigOut"),sigIn:sigData("hoSigIn")};
 }
 function genText(rec){
   var date=$("hoDate").value,shift=$("hoShift").value;
@@ -3073,6 +3076,7 @@ function load(){
       $("hoPatrol").value=rec.patrol||"";$("hoUnfinished").value=rec.unfinished||"";
       $("hoFire").value=rec.fire||"无动火";$("hoFireNote").value=rec.fireNote||"";
       $("hoKeypoints").value=rec.keypoints||DEFAULT_KP;
+    sigLoad("hoSigOut",rec.sigOut||"");sigLoad("hoSigIn",rec.sigIn||"");
       (rec.passes||[]).forEach(passRow);
       msg("已加载本班已保存的记录，可修改后重新保存。");
     }else{
@@ -3107,6 +3111,18 @@ $("hoAddVisit").addEventListener("click",function(){visitRow({});});
 $("hoAddPass").addEventListener("click",function(){passRow({});});
 $("hoDuty").addEventListener("change",function(){people($("hoDutyPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),false);});
 $("hoNext").addEventListener("change",function(){people($("hoNextPeople"),this.value.split(/[、,，\s]+/).filter(Boolean),true);});
+
+function sigData(id){var c=$(id);return c&&c.dataset.signed?c.toDataURL("image/png"):"";}
+function sigLoad(id,data){var c=$(id);if(!c)return;var ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);c.dataset.signed="";if(data){var img=new Image();img.onload=function(){ctx.drawImage(img,0,0,c.width,c.height);c.dataset.signed="1";};img.src=data;}}
+function sigInit(id,clearId){var c=$(id);if(!c)return;var ctx=c.getContext("2d");ctx.lineWidth=4;ctx.lineCap="round";ctx.strokeStyle="#111";var drawing=false,last=null;
+function pos(e){var r=c.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*c.width/r.width,y:(t.clientY-r.top)*c.height/r.height};}
+function start(e){drawing=true;last=pos(e);e.preventDefault();}
+function move(e){if(!drawing)return;var p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;c.dataset.signed="1";e.preventDefault();}
+function end(){drawing=false;}
+c.addEventListener("touchstart",start,{passive:false});c.addEventListener("touchmove",move,{passive:false});c.addEventListener("touchend",end);
+c.addEventListener("mousedown",start);c.addEventListener("mousemove",move);c.addEventListener("mouseup",end);c.addEventListener("mouseleave",end);
+$(clearId).addEventListener("click",function(){ctx.clearRect(0,0,c.width,c.height);c.dataset.signed="";});}
+sigInit("hoSigOut","hoSigOutClear");sigInit("hoSigIn","hoSigInClear");
 $("hoSave").addEventListener("click",function(){
   if(!code()){msg("请先在上方云端分工处输入并保存队内口令。");return;}
   var rec=collect();
@@ -3120,6 +3136,11 @@ $("hoSave").addEventListener("click",function(){
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
 });
+
+function sigHtml(rec){
+  function one(label,data){return "<span>"+label+"签名："+(data?"<img src='"+data+"' style='width:180px;height:66px;vertical-align:middle'>":"＿＿＿＿＿＿")+"</span>";}
+  return "<div style='margin-top:36px;display:flex;justify-content:space-between'>"+one("交班人",rec.sigOut)+one("接班人",rec.sigIn)+"</div>";
+}
 function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
 $("hoPdf").addEventListener("click",function(){
   var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
@@ -3130,7 +3151,7 @@ $("hoPdf").addEventListener("click",function(){
   box.style.cssText="position:fixed;left:-9999px;top:0;width:760px;background:#fff;color:#000;padding:36px;font-family:'Microsoft YaHei',sans-serif;font-size:16px;line-height:1.9";
   box.innerHTML="<h1 style='text-align:center;font-size:23px;margin:0 0 16px'>安保消防队交接班记录</h1><div>"+
     esc(text).replace(/\n/g,"<br>")+"</div>"+
-    "<div style='margin-top:44px;display:flex;justify-content:space-between'><span>交班人签名：＿＿＿＿＿＿</span><span>接班人签名：＿＿＿＿＿＿</span></div>";
+    sigHtml(rec);
   document.body.appendChild(box);
   function cleanup(){box.remove();}
   function fallback(){
@@ -3139,7 +3160,7 @@ $("hoPdf").addEventListener("click",function(){
     if(!w){msg("PDF生成失败且窗口被拦，请允许弹出窗口重试，或稍后重试。");return;}
     w.document.write("<html><head><meta charset='utf-8'><title>"+fname+"</title></head><body style='font-family:sans-serif;line-height:1.9'>"+
       "<h1 style='text-align:center'>安保消防队交接班记录</h1><div>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
-      "<p><button onclick='window.print()' style='padding:12px 24px;font-size:17px'>导出PDF（打印保存）</button></p></body></html>");
+      sigHtml(rec)+"<p><button onclick='window.print()' style='padding:12px 24px;font-size:17px'>导出PDF（打印保存）</button></p></body></html>");
     w.document.close();
     msg("已打开PDF导出页，点绿色导出按钮保存，文件名用 "+fname);
   }
