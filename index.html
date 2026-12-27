@@ -908,7 +908,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <div style="font-size:13px;color:#666">加班由队长统计和填写，队员不可填写。填写、删除都要输队长口令（队长单独设定，队员不知道）。</div>
 <label>月份</label><input type="month" id="otMonth">
 <label>队长口令</label><input type="password" id="otCaptain" placeholder="队长口令">
-<div id="otSetCode" style="display:none"><label>首次使用：设定队长口令（至少4位，队员不要知道）</label><input type="password" id="otNewCode" placeholder="新队长口令"><button type="button" id="otSetBtn" style="margin-top:6px">设定队长口令</button></div>
+<div id="otSetCode"><label id="otSetLabel">首次使用：设定队长口令（至少4位，队员不要知道）</label><input type="password" id="otNewCode" placeholder="新队长口令"><button type="button" id="otSetBtn" style="margin-top:6px">设定/修改队长口令</button></div>
 <label>选择队员（点头像）</label><div class="otMembers" id="otMembers"></div>
 <label>加班日期</label><input type="date" id="otDate">
 <label>加班事项</label><input id="otItem" placeholder="做了什么事项">
@@ -3201,7 +3201,7 @@ toggle("attendToggle","attendPanel","生成考勤");
 function fetchMonth(month){return fetch("/api/overtime?month="+month,{headers:{"x-team-code":teamCode()}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"读取失败");return j;});});}
 function loadOt(){
   fetchMonth($("otMonth").value).then(function(j){
-    $("otSetCode").style.display=j.captainSet?"none":"block";
+    $("otSetLabel").textContent=j.captainSet?"修改队长口令（先在上面输原口令，再填新口令，队长自己可改）":"首次使用：设定队长口令（至少4位，队员不要知道）";
     var totals={};j.entries.forEach(function(e){totals[e.name]=(totals[e.name]||0)+e.hours;});
     var html=MEMBERS.filter(function(n){return totals[n];}).map(function(n){return "<div class='otEntry'><b>"+n+"</b> 本月加班总时长 "+totals[n]+" 小时</div>";}).join("");
     html+=j.entries.slice().sort(function(a,b){return a.date<b.date?1:-1;}).map(function(e){
@@ -3211,7 +3211,7 @@ function loadOt(){
 }
 $("otMonth").addEventListener("change",loadOt);
 $("otSetBtn").addEventListener("click",function(){
-  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-team-code":teamCode()},body:JSON.stringify({action:"setcode",code:$("otNewCode").value})})
+  fetch("/api/overtime",{method:"POST",headers:{"content-type":"application/json","x-team-code":teamCode(),"x-captain-code":$("otCaptain").value},body:JSON.stringify({action:"setcode",code:$("otNewCode").value})})
   .then(function(r){return r.json();}).then(function(j){$("otMsg").textContent=j.ok?"队长口令已设定，填加班时在上面输这个口令。":(j.error||"设定失败");if(j.ok){$("otCaptain").value=$("otNewCode").value;loadOt();}});
 });
 $("otAdd").addEventListener("click",function(){
