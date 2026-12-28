@@ -1,5 +1,5 @@
 // 交接班记录：输队内口令读写，存 Cloudflare KV（PATROL_KV）。
-// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/办证人/来访人姓名/来访事项自动储存，全队共用）。
+// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/出入证办理人/来访人姓名/来访事项/动火申请人/部门/负责人/执行人/安保消防队负责人自动储存，全队共用）。
 // GET 返回本班记录（无则null）、字典、上一班未离厂来访（自动结转）、上一班工作重点模板。
 const SHIFTS=["白班","中班","夜班"];
 const TTL=2*365*24*3600;
@@ -24,19 +24,20 @@ function cleanRecord(r){
   })).filter(v=>v.unit||v.host);
   const passes=(Array.isArray(r.passes)?r.passes:[]).slice(0,50).map(p=>({
     unit:str(p&&p.unit,40),who:str(p&&p.who,40),
-    count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0))
+    count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0)),
+    cancelDate:validDate(p&&p.cancelDate)?p.cancelDate:""
   })).filter(p=>p.unit);
   return{
     duty:strArr(r.duty,6,20),nextDuty:strArr(r.nextDuty,6,20),
-    visitors:visitors,patrol:str(r.patrol,2000),unfinished:str(r.unfinished,2000),
+    visitors:visitors,patrol:str(r.patrolOverall||r.patrol,2000),patrolBoundary:str(r.patrolBoundary,2000),patrolOverall:str(r.patrolOverall||r.patrol,2000),patrolKeyWork:str(r.patrolKeyWork,2000),unfinished:str(r.unfinished,2000),
     fire:["无动火","一级动火","二级动火"].includes(r.fire)?r.fire:"无动火",
-    fireNote:str(r.fireNote,500),fireWork:str(r.fireWork,200),fireEquip:str(r.fireEquip,200),firePlace:str(r.firePlace,200),fireUnit:str(r.fireUnit,100),fireGuard:str(r.fireGuard,40),fireTicket:str(r.fireTicket,60),fireStatus:str(r.fireStatus,20),firePhoto:str(r.firePhoto,400000),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
+    fireNote:str(r.fireNote,500),fireTicket:str(r.fireTicket,60),fireApplicant:str(r.fireApplicant,40),fireDept:str(r.fireDept||r.fireUnit,100),fireLeader:str(r.fireLeader,40),fireExecutor:str(r.fireExecutor,40),firePlace:str(r.firePlace,200),fireDetail:str(r.fireDetail||[r.fireWork,r.fireEquip].filter(Boolean).join('，具体设备：'),1000),fireStart:str(r.fireStart,30),fireEnd:str(r.fireEnd,30),fireSecurityLead:str(r.fireSecurityLead||r.fireGuard,40),fireWork:str(r.fireDetail||r.fireWork,200),fireEquip:str(r.fireEquip,200),fireUnit:str(r.fireDept||r.fireUnit,100),fireGuard:str(r.fireSecurityLead||r.fireGuard,40),fireStatus:str(r.fireStatus,20),firePhoto:str(r.firePhoto,400000),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
     updated:Date.now()
   };
 }
 async function loadDict(env){
   try{const v=await env.PATROL_KV.get("handover:dict");if(v)return JSON.parse(v);}catch(e){}
-  return{units:[],hosts:[],passNames:[],visitorNames:[],visitorMatters:[]};
+  return{units:[],hosts:[],passNames:[],visitorNames:[],visitorMatters:[],fireApplicants:[],fireDepts:[],fireLeaders:[],fireExecutors:[],fireSecurityLeads:[]};
 }
 function mergeDict(dict,rec){
   const add=(arr,vals)=>{const s=new Set(arr||[]);vals.forEach(v=>{if(v)s.add(v);});return Array.from(s).slice(-300);};
@@ -45,6 +46,11 @@ function mergeDict(dict,rec){
   dict.passNames=add(dict.passNames,rec.passes.map(p=>p.who));
   dict.visitorNames=add(dict.visitorNames,rec.visitors.map(v=>v.name));
   dict.visitorMatters=add(dict.visitorMatters,rec.visitors.map(v=>v.matter));
+  dict.fireApplicants=add(dict.fireApplicants,[rec.fireApplicant]);
+  dict.fireDepts=add(dict.fireDepts,[rec.fireDept]);
+  dict.fireLeaders=add(dict.fireLeaders,[rec.fireLeader]);
+  dict.fireExecutors=add(dict.fireExecutors,[rec.fireExecutor]);
+  dict.fireSecurityLeads=add(dict.fireSecurityLeads,[rec.fireSecurityLead]);
   return dict;
 }
 export async function onRequestGet({request,env}){
