@@ -905,9 +905,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <div><label>动火截止时间（必填）</label><input type="datetime-local" id="hoFireEnd"></div></div>
 <div class="hrow"><div><label>安保消防队负责人（必填）</label><input id="hoFireSecurityLead" list="hoFireSecurityLeads" placeholder="安保消防队负责人（手写或下拉）"></div>
 <div><label>动火状态</label><select id="hoFireStatus"><option>动火进行中</option><option>动火已完成</option></select></div></div>
-<div><label>动火工作票拍照（已完成必填）</label><input id="hoFirePhotoFile" type="file" accept="image/*" capture="environment"></div>
+<div style="margin-top:10px"><label>动火工作票拍照（已完成必填）</label>
+<label for="hoFirePhotoFile" id="hoFirePhotoBtn" style="display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;box-sizing:border-box;background:#16a34a;color:#fff;font-size:18px;font-weight:700;border-radius:10px;cursor:pointer;text-align:center;padding:12px 8px;margin-top:6px">📷 拍动火工作票照片</label>
+<input id="hoFirePhotoFile" type="file" accept="image/*" capture="environment" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"></div>
 <div id="hoFirePhotoBox" style="display:none;margin-top:8px"><img id="hoFirePhotoImg" style="max-width:100%;border:1px solid #999;border-radius:8px" alt="动火工作票照片">
-<button type="button" id="hoFirePhotoClear">删除工作票照片</button></div>
+<button type="button" id="hoFirePhotoClear" style="width:100%;min-height:48px;margin-top:6px;font-size:16px">删除重拍</button></div>
 </div>
 <div class="labelrow"><h4>三、工作重点（长期模板，可手写修改）</h4><button type="button" class="hoVoice" data-target="hoKeypoints">语音输入</button></div>
 <textarea id="hoKeypoints" rows="11"></textarea>
@@ -947,7 +949,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261231</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261232</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3169,7 +3171,7 @@ sigInit("hoSigOut","hoSigOutClear");sigInit("hoSigIn","hoSigInClear");
 
 
 var firePhotoData="";
-function firePhotoShow(){$("hoFirePhotoBox").style.display=firePhotoData?"block":"none";if(firePhotoData)$("hoFirePhotoImg").src=firePhotoData;}
+function firePhotoShow(){$("hoFirePhotoBox").style.display=firePhotoData?"block":"none";if(firePhotoData)$("hoFirePhotoImg").src=firePhotoData;var b=$("hoFirePhotoBtn");if(b)b.textContent=firePhotoData?"📷 已拍工作票照片（点此重拍）":"📷 拍动火工作票照片";}
 $("hoFirePhotoFile").addEventListener("change",function(){
   var f=this.files&&this.files[0];if(!f)return;
   var img=new Image();img.onload=function(){
