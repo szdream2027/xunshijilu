@@ -876,8 +876,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button id="handoverToggle" type="button">交接班记录（点开填写）</button>
 <div id="handoverPanel">
 <h3>交接班记录</h3>
-<div style="font-size:13px;color:#666">输队内口令后填写（口令在上方云端分工处保存）；记录存云端可查历史，未离厂来访自动结转下一班；单位、接待人、办证人先手写、自动保存、下次下拉。</div>
-<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist>
+<div style="font-size:13px;color:#666">输队内口令后填写（口令在上方云端分工处保存）；记录存云端可查历史，未离厂来访自动结转下一班；单位、来访人姓名、来访事项、接待人、办证人先手写、自动保存、下次下拉。</div>
+<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist><datalist id="hoVisitorMatters"></datalist>
 <div class="hrow"><div><label>日期（万年历点选）</label><input type="date" id="hoDate"></div>
 <div><label>班次</label><select id="hoShift"><option>白班</option><option>中班</option><option>夜班</option></select></div></div>
 <label>本班值班人员（自动带出，可改）</label><div class="people" id="hoDutyPeople"></div>
@@ -941,7 +941,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261229</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261230</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -2964,6 +2964,7 @@ window.__cloudShared={st:function(){return st;},pruneStale:pruneStale,switchShif
 <script>
 (function(){
 var PRESET_UNITS=["访友","津粤施工","大鹏","送菜","香年保洁","厂区保洁","南天项目","中石化建"];
+var PRESET_MATTERS=["施工","送货","访友","检修","检查","会议","其他"];
 var PRESET_HOSTS=["阳建顺","叶宗华","刘强","唐晓君","曾宪安","张永吉","吴华吉","刘凯","罗煜","郑子豪","黄天翔","郭锦城"];
 var DEFAULT_KP=[
 "1.加强备勤，时刻应对突发事件和紧急拉练。",
@@ -3004,6 +3005,7 @@ function visitRow(v){
   d.innerHTML=(v.carry?'<span class="tag2">上一班未离厂 · 自动结转</span>':"")+
   '<div class="hrow"><div><label>单位/类别（手写或下拉）</label><input class="v-unit" list="hoUnits" value="'+esc(v.unit||"")+'"></div>'+
   '<div><label>来访人姓名（手写或下拉）</label><input class="v-name" list="hoVisitorNames" value="'+esc(v.name||"")+'"></div>'+
+  '<div><label>来访事项（手写或下拉）</label><input class="v-matter" list="hoVisitorMatters" placeholder="如：施工" value="'+esc(v.matter||"")+'"></div>'+
   '<div><label>人数（下拉）</label><select class="v-num">'+numOpts(v.num||1,50,"人")+"</select></div>"+
   '<div><label>接待人（手写或下拉）</label><input class="v-host" list="hoHosts" value="'+esc(v.host||"")+'"></div></div>'+
   '<div class="hrow"><div><label>进厂（下拉选时）</label><input type="time" class="v-in" value="'+esc(v.inTime||"")+'"></div>'+
@@ -3028,7 +3030,7 @@ function collect(){
   document.querySelectorAll("#hoVisitors .visit").forEach(function(d){
     var unit=d.querySelector(".v-unit").value.trim(),host=d.querySelector(".v-host").value.trim();
     if(!unit&&!host)return;
-    visitors.push({unit:unit,name:d.querySelector(".v-name").value.trim(),num:parseInt(d.querySelector(".v-num").value)||0,host:host,
+    visitors.push({unit:unit,name:d.querySelector(".v-name").value.trim(),matter:d.querySelector(".v-matter").value.trim(),num:parseInt(d.querySelector(".v-num").value)||0,host:host,
       inTime:d.querySelector(".v-in").value,outTime:d.querySelector(".v-out").value,carry:d.dataset.carry==="1"});
   });
   var passes=[];
@@ -3053,11 +3055,11 @@ function genText(rec){
   var carry=rec.visitors.filter(function(v){return v.carry;});
   var total=cur.reduce(function(s,v){return s+v.num;},0);
   lines.push("一、"+shift+"来访 "+total+" 人：");
-  cur.forEach(function(v){lines.push(v.unit+" "+v.num+"人"+(v.name?"，来访人"+v.name:"")+"，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
+  cur.forEach(function(v){lines.push(v.unit+" "+v.num+"人"+(v.name?"，来访人"+v.name:"")+(v.matter?"，来访事项："+v.matter:"")+"，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
   if(carry.length){
     var left=carry.filter(function(v){return !v.outTime;});
     lines.push("上一班未离厂 "+carry.reduce(function(s,v){return s+v.num;},0)+" 人"+(left.length?"，仍有 "+left.reduce(function(s,v){return s+v.num;},0)+" 人未离厂":"，已离厂")+"：");
-    carry.forEach(function(v){lines.push(v.unit+" "+v.num+"人"+(v.name?"，来访人"+v.name:"")+"，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
+    carry.forEach(function(v){lines.push(v.unit+" "+v.num+"人"+(v.name?"，来访人"+v.name:"")+(v.matter?"，来访事项："+v.matter:"")+"，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
   }
   lines.push("","二、"+shift+"巡逻情况：",rec.patrol||"正常。","三、工作重点：",rec.keypoints,
     "未完成工作："+(rec.unfinished||"无"),
@@ -3082,6 +3084,7 @@ function applyDict(dict){
   fillDatalist("hoHosts",uniq(PRESET_HOSTS.concat(dict.hosts||[])));
   fillDatalist("hoPassNames",uniq((dict.passNames||[]).concat(dict.hosts||[])));
   fillDatalist("hoVisitorNames",uniq(dict.visitorNames||[]));
+  fillDatalist("hoVisitorMatters",uniq(PRESET_MATTERS.concat(dict.visitorMatters||[])));
 }
 function load(){
   var date=$("hoDate").value,shift=$("hoShift").value;
