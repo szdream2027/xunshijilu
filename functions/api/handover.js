@@ -1,5 +1,5 @@
 // 交接班记录：输队内口令读写，存 Cloudflare KV（PATROL_KV）。
-// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/办证人自动储存，全队共用）。
+// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/办证人/来访人姓名/来访事项自动储存，全队共用）。
 // GET 返回本班记录（无则null）、字典、上一班未离厂来访（自动结转）、上一班工作重点模板。
 const SHIFTS=["白班","中班","夜班"];
 const TTL=2*365*24*3600;
@@ -18,7 +18,7 @@ function prevShift(date,shift){
 function cleanRecord(r){
   r=r||{};
   const visitors=(Array.isArray(r.visitors)?r.visitors:[]).slice(0,50).map(v=>({
-    unit:str(v&&v.unit,40),name:str(v&&v.name,40),num:Math.min(200,Math.max(0,parseInt(v&&v.num)||0)),
+    unit:str(v&&v.unit,40),name:str(v&&v.name,40),matter:str(v&&v.matter,60),num:Math.min(200,Math.max(0,parseInt(v&&v.num)||0)),
     host:str(v&&v.host,40),inTime:str(v&&v.inTime,10),outTime:str(v&&v.outTime,10),
     carry:!!(v&&v.carry)
   })).filter(v=>v.unit||v.host);
@@ -36,7 +36,7 @@ function cleanRecord(r){
 }
 async function loadDict(env){
   try{const v=await env.PATROL_KV.get("handover:dict");if(v)return JSON.parse(v);}catch(e){}
-  return{units:[],hosts:[],passNames:[],visitorNames:[]};
+  return{units:[],hosts:[],passNames:[],visitorNames:[],visitorMatters:[]};
 }
 function mergeDict(dict,rec){
   const add=(arr,vals)=>{const s=new Set(arr||[]);vals.forEach(v=>{if(v)s.add(v);});return Array.from(s).slice(-300);};
@@ -44,6 +44,7 @@ function mergeDict(dict,rec){
   dict.hosts=add(dict.hosts,rec.visitors.map(v=>v.host));
   dict.passNames=add(dict.passNames,rec.passes.map(p=>p.who));
   dict.visitorNames=add(dict.visitorNames,rec.visitors.map(v=>v.name));
+  dict.visitorMatters=add(dict.visitorMatters,rec.visitors.map(v=>v.matter));
   return dict;
 }
 export async function onRequestGet({request,env}){
