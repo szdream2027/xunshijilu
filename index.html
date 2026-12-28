@@ -843,7 +843,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 #handoverPanel .hrow>div{min-width:0}
 #handoverPanel .hrow label{white-space:nowrap;font-size:14px;overflow:hidden}
 #handoverPanel input,#handoverPanel select,#handoverPanel textarea{width:100%;max-width:100%;box-sizing:border-box;min-width:0}
-#handoverPanel input[type=date],#handoverPanel input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%!important;max-width:100%!important;box-sizing:border-box;min-width:0!important}
+#handoverPanel input[type=date],#handoverPanel input[type=time],#handoverPanel input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%!important;max-width:100%!important;box-sizing:border-box;min-width:0!important}
 #handoverPanel .hrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #handoverPanel .labelrow{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
 #handoverPanel .labelrow h4{margin:0}
@@ -876,8 +876,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button id="handoverToggle" type="button">交接班记录（点开填写）</button>
 <div id="handoverPanel">
 <h3>交接班记录</h3>
-<div style="font-size:13px;color:#666">输队内口令后填写（口令在上方云端分工处保存）；记录存云端可查历史，未离厂来访自动结转下一班；单位、来访人姓名、来访事项、接待人、办证人先手写、自动保存、下次下拉。</div>
-<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist><datalist id="hoVisitorMatters"></datalist>
+<div style="font-size:13px;color:#666">输队内口令后填写（口令在上方云端分工处保存）；记录存云端可查历史，未离厂来访自动结转下一班；单位、来访人姓名、来访事项、接待人、出入证办理人、动火申请人/部门/负责人/执行人/安保消防队负责人先手写、自动保存、下次下拉。</div>
+<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist><datalist id="hoVisitorMatters"></datalist><datalist id="hoFireApplicants"></datalist><datalist id="hoFireDepts"></datalist><datalist id="hoFireLeaders"></datalist><datalist id="hoFireExecutors"></datalist><datalist id="hoFireSecurityLeads"></datalist>
 <div class="hrow"><div><label>日期（万年历点选）</label><input type="date" id="hoDate"></div>
 <div><label>班次</label><select id="hoShift"><option>白班</option><option>中班</option><option>夜班</option></select></div></div>
 <label>本班值班人员（自动带出，可改）</label><div class="people" id="hoDutyPeople"></div>
@@ -887,26 +887,32 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <h4>一、来访记录</h4><div id="hoVisitors"></div>
 <button type="button" id="hoAddVisit">＋ 新增来访</button>
 <h4>二、巡逻与事项</h4>
-<div class="labelrow"><label>巡逻情况（自填）</label><button type="button" class="hoVoice" data-target="hoPatrol">语音输入</button></div><textarea id="hoPatrol" rows="2" placeholder="如：水泵房、调压站巡逻情况正常"></textarea>
+<div class="labelrow"><label>边界厂房安全情况</label><button type="button" class="hoVoice" data-target="hoPatrolBoundary">语音输入</button></div><textarea id="hoPatrolBoundary" rows="2" placeholder="如：厂界围墙、厂房门窗、通道安全情况（没有填正常）"></textarea>
+<div class="labelrow"><label>总体巡逻情况</label><button type="button" class="hoVoice" data-target="hoPatrol">语音输入</button></div><textarea id="hoPatrol" rows="2" placeholder="如：水泵房、调压站巡逻情况正常"></textarea>
+<div class="labelrow"><label>重点工作内容</label><button type="button" class="hoVoice" data-target="hoPatrolKeyWork">语音输入</button></div><textarea id="hoPatrolKeyWork" rows="2" placeholder="本班重点工作内容（没有填无）"></textarea>
 <div class="labelrow"><label>未完成工作（手写）</label><button type="button" class="hoVoice" data-target="hoUnfinished">语音输入</button></div><textarea id="hoUnfinished" rows="2" placeholder="如：第三方服务工作未完：……；检修工作未完：……（没有填无）"></textarea>
 <div class="hrow"><div><label>动火情况（下拉分级）</label><select id="hoFire"><option>无动火</option><option>一级动火</option><option>二级动火</option></select></div>
 <div><label>动火说明</label><input id="hoFireNote" placeholder="其他说明"></div></div>
 <div id="hoFireDetail" style="display:none">
-<div class="hrow"><div><label>动火工作名称（必填）</label><input id="hoFireWork" placeholder="如：#6机蒸汽阀焊接修复"></div>
-<div><label>具体设备（必填）</label><input id="hoFireEquip" placeholder="如：#6机蒸汽阀"></div></div>
-<div class="hrow"><div><label>动火地点（必填）</label><input id="hoFirePlace" placeholder="具体地点"></div>
-<div><label>作业单位（必填）</label><input id="hoFireUnit" placeholder="作业单位全称"></div></div>
-<div class="hrow"><div><label>监护人（必填）</label><input id="hoFireGuard" placeholder="监护人姓名"></div>
-<div><label>动火工作票号</label><input id="hoFireTicket" placeholder="工作票编号"></div></div>
-<div class="hrow"><div><label>动火状态</label><select id="hoFireStatus"><option>动火进行中</option><option>动火已完成</option></select></div>
-<div><label>动火工作票拍照（已完成必填）</label><input id="hoFirePhotoFile" type="file" accept="image/*" capture="environment"></div></div>
+<div class="hrow"><div><label>工作票编号（必填）</label><input id="hoFireTicket" placeholder="工作票编号"></div>
+<div><label>动火申请人（必填）</label><input id="hoFireApplicant" list="hoFireApplicants" placeholder="申请人姓名（手写或下拉）"></div></div>
+<div class="hrow"><div><label>动火部门（必填）</label><input id="hoFireDept" list="hoFireDepts" placeholder="动火部门全称（手写或下拉）"></div>
+<div><label>动火工作负责人（必填）</label><input id="hoFireLeader" list="hoFireLeaders" placeholder="工作负责人姓名（手写或下拉）"></div></div>
+<div class="hrow"><div><label>动火工作执行人（必填）</label><input id="hoFireExecutor" list="hoFireExecutors" placeholder="执行人姓名（手写或下拉）"></div>
+<div><label>动火地点（必填）</label><input id="hoFirePlace" placeholder="具体地点"></div></div>
+<label>动火工作详细内容（必填，写清工作名称和具体设备）</label><textarea id="hoFireDetailText" rows="2" placeholder="如：#6机蒸汽阀焊接修复，具体设备：#6机蒸汽阀"></textarea>
+<div class="hrow"><div><label>动火开始时间（必填）</label><input type="datetime-local" id="hoFireStart"></div>
+<div><label>动火截止时间（必填）</label><input type="datetime-local" id="hoFireEnd"></div></div>
+<div class="hrow"><div><label>安保消防队负责人（必填）</label><input id="hoFireSecurityLead" list="hoFireSecurityLeads" placeholder="安保消防队负责人（手写或下拉）"></div>
+<div><label>动火状态</label><select id="hoFireStatus"><option>动火进行中</option><option>动火已完成</option></select></div></div>
+<div><label>动火工作票拍照（已完成必填）</label><input id="hoFirePhotoFile" type="file" accept="image/*" capture="environment"></div>
 <div id="hoFirePhotoBox" style="display:none;margin-top:8px"><img id="hoFirePhotoImg" style="max-width:100%;border:1px solid #999;border-radius:8px" alt="动火工作票照片">
 <button type="button" id="hoFirePhotoClear">删除工作票照片</button></div>
 </div>
 <div class="labelrow"><h4>三、工作重点（长期模板，可手写修改）</h4><button type="button" class="hoVoice" data-target="hoKeypoints">语音输入</button></div>
 <textarea id="hoKeypoints" rows="11"></textarea>
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
-<h4>四、办理出入证（单位、办证人先手写，后自动保存下拉）</h4><div id="hoPasses"></div>
+<h4>四、办理出入证（单位、出入证办理人先手写，后自动保存下拉；已注销的选注销日期，未注销留空）</h4><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增单位</button>
 <h4>五、交班与接班签字（手指手写）</h4>
 <div class="hrow"><div><label>交班人签字</label><canvas id="hoSigOut" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigOutClear">清除重签</button></div>
@@ -941,7 +947,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261230</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261231</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3019,8 +3025,9 @@ function passRow(p){
   p=p||{};
   var d=document.createElement("div");d.className="passrow";
   d.innerHTML='<div class="hrow"><div><label>单位（手写或下拉）</label><input class="p-unit" list="hoUnits" value="'+esc(p.unit||"")+'"></div>'+
-  '<div><label>办证人（手写或下拉）</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
-  '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div>"+
+  '<div><label>出入证办理人</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
+  '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div></div>"+
+  '<div class="hrow"><div><label>出入证注销日期（未注销留空）</label><input type="date" class="p-cancel" value="'+esc(p.cancelDate||"")+'"></div>'+
   '<div><label>&nbsp;</label><button type="button" class="p-del">删除</button></div></div>';
   d.querySelector(".p-del").addEventListener("click",function(){d.remove();});
   $("hoPasses").appendChild(d);
@@ -3037,12 +3044,12 @@ function collect(){
   document.querySelectorAll("#hoPasses .passrow").forEach(function(d){
     var unit=d.querySelector(".p-unit").value.trim();if(!unit)return;
     passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),
-      count:parseInt(d.querySelector(".p-count").value)||0});
+      count:parseInt(d.querySelector(".p-count").value)||0,cancelDate:d.querySelector(".p-cancel").value});
   });
   function names(id){return $(id).value.split(/[、,，\s]+/).filter(Boolean);}
   return{duty:names("hoDuty"),nextDuty:names("hoNext"),visitors:visitors,
-    patrol:$("hoPatrol").value.trim(),unfinished:$("hoUnfinished").value.trim(),
-    fire:$("hoFire").value,fireNote:$("hoFireNote").value.trim(),fireWork:$("hoFireWork").value.trim(),fireEquip:$("hoFireEquip").value.trim(),firePlace:$("hoFirePlace").value.trim(),fireUnit:$("hoFireUnit").value.trim(),fireGuard:$("hoFireGuard").value.trim(),fireTicket:$("hoFireTicket").value.trim(),fireStatus:$("hoFireStatus").value,firePhoto:firePhotoData,
+    patrol:$("hoPatrol").value.trim(),patrolBoundary:$("hoPatrolBoundary").value.trim(),patrolOverall:$("hoPatrol").value.trim(),patrolKeyWork:$("hoPatrolKeyWork").value.trim(),unfinished:$("hoUnfinished").value.trim(),
+    fire:$("hoFire").value,fireNote:$("hoFireNote").value.trim(),fireTicket:$("hoFireTicket").value.trim(),fireApplicant:$("hoFireApplicant").value.trim(),fireDept:$("hoFireDept").value.trim(),fireLeader:$("hoFireLeader").value.trim(),fireExecutor:$("hoFireExecutor").value.trim(),firePlace:$("hoFirePlace").value.trim(),fireDetail:$("hoFireDetailText").value.trim(),fireStart:$("hoFireStart").value,fireEnd:$("hoFireEnd").value,fireSecurityLead:$("hoFireSecurityLead").value.trim(),fireWork:$("hoFireDetailText").value.trim(),fireUnit:$("hoFireDept").value.trim(),fireGuard:$("hoFireSecurityLead").value.trim(),fireStatus:$("hoFireStatus").value,firePhoto:firePhotoData,
     keypoints:$("hoKeypoints").value.trim(),passes:passes,sigOut:sigData("hoSigOut"),sigIn:sigData("hoSigIn")};
 }
 function genText(rec){
@@ -3061,11 +3068,17 @@ function genText(rec){
     lines.push("上一班未离厂 "+carry.reduce(function(s,v){return s+v.num;},0)+" 人"+(left.length?"，仍有 "+left.reduce(function(s,v){return s+v.num;},0)+" 人未离厂":"，已离厂")+"：");
     carry.forEach(function(v){lines.push(v.unit+" "+v.num+"人"+(v.name?"，来访人"+v.name:"")+(v.matter?"，来访事项："+v.matter:"")+"，接待人"+v.host+"，"+v.inTime+" 进厂"+(v.outTime?"，"+v.outTime+" 离厂":"，未离厂"));});
   }
-  lines.push("","二、"+shift+"巡逻情况：",rec.patrol||"正常。","三、工作重点：",rec.keypoints,
+  function fmtDT(v){return v?String(v).replace("T"," "):"未填";}
+  var fireDetail=rec.fireDetail||[rec.fireWork,rec.fireEquip].filter(Boolean).join("，具体设备：");
+  lines.push("","二、"+shift+"巡逻情况：",
+    "边界厂房安全情况："+(rec.patrolBoundary||"正常。"),
+    "总体巡逻情况："+(rec.patrolOverall||rec.patrol||"正常。"),
+    "重点工作内容："+(rec.patrolKeyWork||"无"),
+    "三、工作重点：",rec.keypoints,
     "未完成工作："+(rec.unfinished||"无"),
-    "动火情况："+(rec.fire==="无动火"?"无":rec.fire+"，工作名称："+(rec.fireWork||"未填")+"，具体设备："+(rec.fireEquip||"未填")+"，地点："+(rec.firePlace||"未填")+"，作业单位："+(rec.fireUnit||"未填")+"，监护人："+(rec.fireGuard||"未填")+(rec.fireTicket?"，工作票号："+rec.fireTicket:"")+"，"+(rec.fireStatus||"动火进行中")+(rec.fireNote?"，"+rec.fireNote:"")),
+    "动火情况："+(rec.fire==="无动火"?"无":rec.fire+"，工作票编号："+(rec.fireTicket||"未填")+"，动火申请人："+(rec.fireApplicant||"未填")+"，动火部门："+(rec.fireDept||rec.fireUnit||"未填")+"，动火工作负责人："+(rec.fireLeader||"未填")+"，动火工作执行人："+(rec.fireExecutor||"未填")+"，动火地点："+(rec.firePlace||"未填")+"，动火工作详细内容："+(fireDetail||"未填")+"，动火时间："+fmtDT(rec.fireStart)+" 至 "+fmtDT(rec.fireEnd)+"，安保消防队负责人："+(rec.fireSecurityLead||rec.fireGuard||"未填")+"，"+(rec.fireStatus||"动火进行中")+(rec.fireNote?"，"+rec.fireNote:"")),
     "","四、办理出入证：");
-  rec.passes.forEach(function(x){lines.push(x.unit+"："+x.count+"张"+(x.who?"（"+x.who+"）":""));});
+  rec.passes.forEach(function(x){lines.push(x.unit+"："+x.count+"张"+(x.who?"，出入证办理人："+x.who:"")+"，"+(x.cancelDate?"已于"+x.cancelDate+"注销":"未注销"));});
   return lines.join("\n");
 }
 function api(path,opts){
@@ -3085,6 +3098,11 @@ function applyDict(dict){
   fillDatalist("hoPassNames",uniq((dict.passNames||[]).concat(dict.hosts||[])));
   fillDatalist("hoVisitorNames",uniq(dict.visitorNames||[]));
   fillDatalist("hoVisitorMatters",uniq(PRESET_MATTERS.concat(dict.visitorMatters||[])));
+  fillDatalist("hoFireApplicants",uniq(dict.fireApplicants||[]));
+  fillDatalist("hoFireDepts",uniq((dict.fireDepts||[]).concat(dict.units||[])));
+  fillDatalist("hoFireLeaders",uniq(dict.fireLeaders||[]));
+  fillDatalist("hoFireExecutors",uniq(dict.fireExecutors||[]));
+  fillDatalist("hoFireSecurityLeads",uniq(dict.fireSecurityLeads||[]));
 }
 function load(){
   var date=$("hoDate").value,shift=$("hoShift").value;
@@ -3098,14 +3116,14 @@ function load(){
       $("hoDuty").value=(rec.duty||[]).join("、");$("hoNext").value=(rec.nextDuty||[]).join("、");
       people($("hoDutyPeople"),rec.duty,false);people($("hoNextPeople"),rec.nextDuty,true);
       (rec.visitors||[]).forEach(visitRow);
-      $("hoPatrol").value=rec.patrol||"";$("hoUnfinished").value=rec.unfinished||"";
-      $("hoFire").value=rec.fire||"无动火";$("hoFireNote").value=rec.fireNote||"";$("hoFireWork").value=rec.fireWork||"";$("hoFireEquip").value=rec.fireEquip||"";$("hoFirePlace").value=rec.firePlace||"";$("hoFireUnit").value=rec.fireUnit||"";$("hoFireGuard").value=rec.fireGuard||"";$("hoFireTicket").value=rec.fireTicket||"";$("hoFireStatus").value=rec.fireStatus||"动火进行中";firePhotoData=rec.firePhoto||"";firePhotoShow();fireToggle();
+      $("hoPatrolBoundary").value=rec.patrolBoundary||"";$("hoPatrol").value=rec.patrolOverall||rec.patrol||"";$("hoPatrolKeyWork").value=rec.patrolKeyWork||"";$("hoUnfinished").value=rec.unfinished||"";
+      $("hoFire").value=rec.fire||"无动火";$("hoFireNote").value=rec.fireNote||"";$("hoFireTicket").value=rec.fireTicket||"";$("hoFireApplicant").value=rec.fireApplicant||"";$("hoFireDept").value=rec.fireDept||rec.fireUnit||"";$("hoFireLeader").value=rec.fireLeader||"";$("hoFireExecutor").value=rec.fireExecutor||"";$("hoFirePlace").value=rec.firePlace||"";$("hoFireDetailText").value=rec.fireDetail||[rec.fireWork,rec.fireEquip].filter(Boolean).join("，具体设备：");$("hoFireStart").value=rec.fireStart||"";$("hoFireEnd").value=rec.fireEnd||"";$("hoFireSecurityLead").value=rec.fireSecurityLead||rec.fireGuard||"";$("hoFireStatus").value=rec.fireStatus||"动火进行中";firePhotoData=rec.firePhoto||"";firePhotoShow();fireToggle();
       $("hoKeypoints").value=rec.keypoints||DEFAULT_KP;
     sigLoad("hoSigOut",rec.sigOut||"");sigLoad("hoSigIn",rec.sigIn||"");
       (rec.passes||[]).forEach(passRow);
       msg("已加载本班已保存的记录，可修改后重新保存。");
     }else{
-      $("hoPatrol").value="";$("hoUnfinished").value="";$("hoFire").value="无动火";$("hoFireNote").value="";$("hoFireWork").value="";$("hoFireEquip").value="";$("hoFirePlace").value="";$("hoFireUnit").value="";$("hoFireGuard").value="";$("hoFireTicket").value="";$("hoFireStatus").value="动火进行中";firePhotoData="";firePhotoShow();fireToggle();
+      $("hoPatrolBoundary").value="";$("hoPatrol").value="";$("hoPatrolKeyWork").value="";$("hoUnfinished").value="";$("hoFire").value="无动火";$("hoFireNote").value="";$("hoFireTicket").value="";$("hoFireApplicant").value="";$("hoFireDept").value="";$("hoFireLeader").value="";$("hoFireExecutor").value="";$("hoFirePlace").value="";$("hoFireDetailText").value="";$("hoFireStart").value="";$("hoFireEnd").value="";$("hoFireSecurityLead").value="";$("hoFireStatus").value="动火进行中";firePhotoData="";firePhotoShow();fireToggle();
       $("hoKeypoints").value=j.prevKeypoints||DEFAULT_KP;
       (j.carry||[]).forEach(visitRow);
       var next=nextOf(date,shift);
@@ -3167,11 +3185,17 @@ $("hoFire").addEventListener("change",fireToggle);fireToggle();
 $("hoSave").addEventListener("click",function(){
   if($("hoFire").value!=="无动火"){
     var miss=[];
-    if(!$("hoFireWork").value.trim())miss.push("动火工作名称");
-    if(!$("hoFireEquip").value.trim())miss.push("具体设备");
+    if(!$("hoFireTicket").value.trim())miss.push("工作票编号");
+    if(!$("hoFireApplicant").value.trim())miss.push("动火申请人");
+    if(!$("hoFireDept").value.trim())miss.push("动火部门");
+    if(!$("hoFireLeader").value.trim())miss.push("动火工作负责人");
+    if(!$("hoFireExecutor").value.trim())miss.push("动火工作执行人");
     if(!$("hoFirePlace").value.trim())miss.push("动火地点");
-    if(!$("hoFireUnit").value.trim())miss.push("作业单位");
-    if(!$("hoFireGuard").value.trim())miss.push("监护人");
+    if(!$("hoFireDetailText").value.trim())miss.push("动火工作详细内容");
+    if(!$("hoFireStart").value)miss.push("动火开始时间");
+    if(!$("hoFireEnd").value)miss.push("动火截止时间");
+    if($("hoFireStart").value&&$("hoFireEnd").value&&$("hoFireEnd").value<=$("hoFireStart").value)miss.push("动火截止时间须晚于开始时间");
+    if(!$("hoFireSecurityLead").value.trim())miss.push("安保消防队负责人");
     if($("hoFireStatus").value==="动火已完成"&&!firePhotoData&&$("hoDate").value>"2026-12-27")miss.push("动火工作票照片（已完成必须拍照）");
     if(miss.length){msg("有动火必须填全："+miss.join("、")+"，填完才能保存。");return;}
   }
