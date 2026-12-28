@@ -941,7 +941,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261228</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261229</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -1264,7 +1264,7 @@ var activeLine = "C";
 var SHIFTS = [
   { name:"白班", hours:"08:00 – 16:00", rounds:["08:35 任选一线","09:40 任选一线","10:40 任选一线","12:45 任选一线","13:55 任选一线","15:05 任选一线"] },
   { name:"中班", hours:"16:00 – 00:00", rounds:["16:25 任选一线","18:05 任选一线","19:15 任选一线","20:25 任选一线","21:35 任选一线","22:45 任选一线"] },
-  { name:"夜班", hours:"00:00 – 08:00", rounds:["00:45 任选一线","01:55 任选一线","03:05 任选一线","04:15 任选一线","05:25 任选一线","06:35 任选一线"] }
+  { name:"夜班", hours:"00:00 – 08:00", rounds:["00:00 固定A线（第一点水表）","01:55 任选一线","03:05 任选一线","04:15 任选一线","05:25 任选一线","06:35 任选一线"] }
 ];
 
 /* 设备照片：图集编号一↔点位1、二↔点位2……依次对应。
@@ -1596,7 +1596,7 @@ renderExtra();
   var hr = now.getHours();
   var shiftSel = document.getElementById("shiftSel");
   shiftSel.value = (hr >= 8 && hr < 16) ? "白班" : (hr >= 16 ? "中班" : "夜班");
-  var shiftRounds = { "白班":["08:35","09:40","10:40","12:45","13:55","15:05"], "中班":["16:25","18:05","19:15","20:25","21:35","22:45"], "夜班":["00:45","01:55","03:05","04:15","05:25","06:35"] };
+  var shiftRounds = { "白班":["08:35","09:40","10:40","12:45","13:55","15:05"], "中班":["16:25","18:05","19:15","20:25","21:35","22:45"], "夜班":["00:00","01:55","03:05","04:15","05:25","06:35"] };
   var starts = shiftRounds[shiftSel.value];
   var best = 0, bestDiff = 1e9;
   starts.forEach(function(s, i){
@@ -2338,7 +2338,7 @@ lightbox.addEventListener("click", function(e){ if (e.target === lightbox) close
 var ROUND_TIMES = {
   "白班":[["08:35","任选一线"],["09:40","任选一线"],["10:40","任选一线"],["12:45","任选一线"],["13:55","任选一线"],["15:05","任选一线"]],
   "中班":[["16:25","任选一线"],["18:05","任选一线"],["19:15","任选一线"],["20:25","任选一线"],["21:35","任选一线"],["22:45","任选一线"]],
-  "夜班":[["00:45","任选一线"],["01:55","任选一线"],["03:05","任选一线"],["04:15","任选一线"],["05:25","任选一线"],["06:35","任选一线"]]
+  "夜班":[["00:00","固定A线·水表"],["01:55","任选一线"],["03:05","任选一线"],["04:15","任选一线"],["05:25","任选一线"],["06:35","任选一线"]]
 };
 function renderRoundHint(){
   var shift = document.getElementById("shiftSel").value;
@@ -2374,7 +2374,7 @@ setTimeout(renderRoundHint, 2000);
   var FLEX = {
     "白班":{start:8*60, end:16*60, cycles:[[8*60+35,9*60+40,10*60+40],[12*60+45,13*60+55,15*60+5]], next:"中班"},
     "中班":{start:16*60, end:24*60, cycles:[[16*60+25,18*60+5,19*60+15],[20*60+25,21*60+35,22*60+45]], next:"夜班"},
-    "夜班":{start:0, end:8*60, cycles:[[45,115,185],[255,325,395]], next:"白班"}
+    "夜班":{start:0, end:8*60, cycles:[[0,115,185],[255,325,395]], next:"白班"}
   };
   var TOTALS = {A:10,B:16,C:26};
   var EARLY = 10; /* 节点前宽限分钟：提前超过10分钟不计入本轮 */
@@ -2459,6 +2459,7 @@ setTimeout(renderRoundHint, 2000);
       var idx=-1;
       for(var i=0;i<6;i++){ if(!slots[i]){idx=i;break;} }
       if(idx<0) return;
+      if(shift==="夜班"&&idx===0&&info.line!=="A") return; /* 夜班第1轮00:00固定A线，B/C不填此槽 */
       var qFirst=effectiveFirst(info,nodes[idx]);
       if(qFirst!==null){
         slots[idx]={line:info.line,firstMin:qFirst,
@@ -2488,6 +2489,7 @@ setTimeout(renderRoundHint, 2000);
     var ing=null;
     if(!allDone){
       infos.forEach(function(info){
+        if(shift==="夜班"&&targetIdx===0&&info.line!=="A") return; /* 夜班第1轮固定A线 */
         /* 只认节点前10分钟或之后的第一张有效照片：提前>10分钟不变绿；
            迟到>10分钟拍了仍变绿，late保留迟到分钟 */
         var qFirst=effectiveFirst(info,nodes[targetIdx]);
@@ -2599,7 +2601,9 @@ setTimeout(renderRoundHint, 2000);
    5) 面板下加一句话诊断提示，现场能自查线路对不上/只有旧照片/巡视人不一致。 */
 (function(){
 var MEMBERS=["吴华吉","张永吉","唐晓君","曾宪安","刘凯","罗煜","郑子豪","黄天翔","阳建顺","郭锦城"];
-var NODES={"白班":["08:35","09:40","10:40","12:45","13:55","15:05"],"中班":["16:25","18:05","19:15","20:25","21:35","22:45"],"夜班":["00:45","01:55","03:05","04:15","05:25","06:35"]};
+var NODES={"白班":["08:35","09:40","10:40","12:45","13:55","15:05"],"中班":["16:25","18:05","19:15","20:25","21:35","22:45"],"夜班":["00:00","01:55","03:05","04:15","05:25","06:35"]};
+/* 夜班第1轮00:00固定A线：第一点水表须00:00-00:10拍读数发运行部门，其余轮次弹性任选 */
+function fixedLine(i){return (st.shift==="夜班"&&i===0)?"A":"";}
 var TOTALS={A:10,B:16,C:26};
 var GAP_MS=45*60000;        /* 照片分簇间隔：超过45分钟没新照片，算另一轮 */
 var WINDOW_EARLY_MS=10*60000; /* 出发点前宽限：提前超过10分钟的第一张照片不计入本轮 */
@@ -2620,6 +2624,8 @@ function ctxKey(){return dateOf(st.shift)+"-"+st.shift;}
    另清掉出发点10分钟以前的进度（按规则提前超10分钟不计入，出现即上一班残留）。返回是否改动。 */
 function pruneStale(){
   var changed=false;
+  if(st.shift==="夜班"&&st.claims[0]&&st.claims[0].line!=="A"){
+    st.claims[0]={member:st.claims[0].member,line:"A",v:Date.now()};delete st.progress[0];changed=true;}
   for(var i=0;i<6;i++){
     var pr=st.progress[i];
     if(pr&&pr.at&&pr.at<nodeMs(i)-WINDOW_EARLY_MS){delete st.progress[i];changed=true;pr=null;}
@@ -2707,6 +2713,8 @@ function pull(){
 }
 function mins(t){var a=t.split(":");return +a[0]*60+ +a[1];}
 function nowMin(){var d=new Date();return d.getHours()*60+d.getMinutes();}
+/* 午夜前(20点后)预选夜班：节点是即将到来的凌晨，当前分钟减1440，未到点不显示超时一千多分钟 */
+function relNowMin(){var n=nowMin();if(st.shift==="夜班"&&new Date().getHours()>=20)return n-1440;return n;}
 function nodeMs(i){
   var p=dateOf(st.shift).split("-");
   var base=new Date(+p[0],+p[1]-1,+p[2]).getTime();
@@ -2879,7 +2887,7 @@ function switchShift(v){
   cacheLoad();render();pull();
 }
 function render(){
-  var now=nowMin();
+  var now=relNowMin();
   var fw=document.getElementById("flexWrap");
   if(fw)fw.style.display="none"; /* 云端个人提醒取代旧全员栏目，未输口令也不再全员红色 */
   btns(document.getElementById("shiftBtns"),Object.keys(NODES),function(x){return x===st.shift;},
@@ -2902,19 +2910,20 @@ function render(){
     if(c)s=slotState(i,now);
     else{var d0=now-mins(NODES[st.shift][i]);
       s=d0<0?["wait","未认领"]:(d0<10?["due","未认领·应该出发"]:["over","未认领·已超时"+d0+"分钟"]);}
-    var pend=(st._lines&&st._lines[i])||"A";
+    var pend=fixedLine(i)||(st._lines&&st._lines[i])||"A";
     var lineSel=["A","B","C"].map(function(L){
-      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'"'+((c&&c.member!==me)?" disabled":"")+'>'+L+'</button>';}).join("");
+      return '<button data-i="'+i+'" data-l="'+L+'" class="ln '+((c?c.line:pend)===L?"on":"")+'"'+((c&&c.member!==me)?" disabled":"")+((fixedLine(i)&&L!==fixedLine(i))?' style="opacity:.45"':"")+'>'+L+'</button>';}).join("");
     var op="";
     if(!c)op='<button data-i="'+i+'" class="claim">认领'+pend+'线</button>';
     if(c&&c.member===me&&!(st.progress[i]&&st.progress[i].status==="done"))op+='<button data-i="'+i+'" class="unclaim">取消</button>';
     if(c&&st.progress[i]&&st.progress[i].status==="done")op='<span style="color:#999;font-size:12px">已完成</span>';
     if(c&&c.member!==me)op='<span style="color:#999;font-size:12px">已认领</span>';
-    return "<tr><td>"+t+"</td><td>"+lineSel+"</td><td>"+(c?c.member:"—")+'</td><td><span class="tag st-'+s[0]+'">'+s[1]+"</span></td><td>"+op+"</td></tr>";
+    return "<tr><td>"+t+(fixedLine(i)?'<br><span style="color:#c0392b;font-size:11px">固定A线·水表</span>':"")+"</td><td>"+lineSel+"</td><td>"+(c?c.member:"—")+'</td><td><span class="tag st-'+s[0]+'">'+s[1]+"</span></td><td>"+op+"</td></tr>";
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("#slotRows button"),function(b){
     b.onclick=function(){var i=+b.dataset.i;
       if(b.className.indexOf("ln")>=0){
+        if(fixedLine(i)&&b.dataset.l!==fixedLine(i)){alert("夜班第1轮00:00固定A线（第一点水表00:10前拍发运行部门），不能选B/C线");return;}
         if(st.claims[i]&&st.claims[i].member===me){
           if(st.claims[i].line!==b.dataset.l){
             if(!confirm("把"+NODES[st.shift][i]+"改成"+b.dataset.l+"线？改线后这一轮进度清掉，按"+b.dataset.l+"线照片重新判断。"))return;
@@ -2924,7 +2933,7 @@ function render(){
       }
       else if(b.className==="claim"){
         if(!me||(st.roster.length&&st.roster.indexOf(me)<0)){alert("先选我是谁（要在当班队员里选）");return;}
-        var line=(st._lines&&st._lines[i])||"A";
+        var line=fixedLine(i)||(st._lines&&st._lines[i])||"A";
         st.claims[i]={member:me,line:line,v:Date.now()};delete st.progress[i];dirty=true;
       }
       else if(b.className==="unclaim"){
