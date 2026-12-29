@@ -27,11 +27,13 @@ function cleanRecord(r){
     count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0)),
     cancelDate:validDate(p&&p.cancelDate)?p.cancelDate:""
   })).filter(p=>p.unit);
+  const firePhotos=(Array.isArray(r.firePhotos)?r.firePhotos:(r.firePhoto?[r.firePhoto]:[]))
+    .map(v=>str(v,400000)).filter(v=>v.startsWith("data:image/")).slice(0,10);
   return{
     duty:strArr(r.duty,6,20),nextDuty:strArr(r.nextDuty,6,20),
     visitors:visitors,patrol:str(r.patrolOverall||r.patrol,2000),patrolBoundary:str(r.patrolBoundary,2000),patrolOverall:str(r.patrolOverall||r.patrol,2000),patrolKeyWork:str(r.patrolKeyWork,2000),unfinished:str(r.unfinished,2000),
     fire:["无动火","一级动火","二级动火"].includes(r.fire)?r.fire:"无动火",
-    fireNote:str(r.fireNote,500),fireTicket:str(r.fireTicket,60),fireApplicant:str(r.fireApplicant,40),fireDept:str(r.fireDept||r.fireUnit,100),fireLeader:str(r.fireLeader,40),fireExecutor:str(r.fireExecutor,40),firePlace:str(r.firePlace,200),fireDetail:str(r.fireDetail||[r.fireWork,r.fireEquip].filter(Boolean).join('，具体设备：'),1000),fireStart:str(r.fireStart,30),fireEnd:str(r.fireEnd,30),fireSecurityLead:str(r.fireSecurityLead||r.fireGuard,40),fireWork:str(r.fireDetail||r.fireWork,200),fireEquip:str(r.fireEquip,200),fireUnit:str(r.fireDept||r.fireUnit,100),fireGuard:str(r.fireSecurityLead||r.fireGuard,40),fireStatus:str(r.fireStatus,20),firePhoto:str(r.firePhoto,400000),keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
+    fireNote:str(r.fireNote,500),fireTicket:str(r.fireTicket,60),fireApplicant:str(r.fireApplicant,40),fireDept:str(r.fireDept||r.fireUnit,100),fireLeader:str(r.fireLeader,40),fireExecutor:str(r.fireExecutor,40),firePlace:str(r.firePlace,200),fireDetail:str(r.fireDetail||[r.fireWork,r.fireEquip].filter(Boolean).join('，具体设备：'),1000),fireStart:str(r.fireStart,30),fireEnd:str(r.fireEnd,30),fireSecurityLead:str(r.fireSecurityLead||r.fireGuard,40),fireWork:str(r.fireDetail||r.fireWork,200),fireEquip:str(r.fireEquip,200),fireUnit:str(r.fireDept||r.fireUnit,100),fireGuard:str(r.fireSecurityLead||r.fireGuard,40),fireStatus:str(r.fireStatus,20),firePhotos:firePhotos,firePhoto:firePhotos[0]||'',keypoints:str(r.keypoints,8000),passes:passes,sigOut:str(r.sigOut,60000),sigIn:str(r.sigIn,60000),
     updated:Date.now()
   };
 }
@@ -72,7 +74,7 @@ export async function onRequestPost({request,env}){
   if(!auth(request,env))return json({error:"口令不对"},401);
   const u=new URL(request.url),date=u.searchParams.get("date")||"",shift=u.searchParams.get("shift")||"";
   if(!validDate(date)||!SHIFTS.includes(shift))return json({error:"参数不对"},400);
-  const body=await request.text();if(body.length>700000)return json({error:"数据太大"},413);
+  const body=await request.text();if(body.length>4500000)return json({error:"数据太大"},413);
   let data;try{data=JSON.parse(body);}catch(e){return json({error:"格式不对"},400);}
   const rec=cleanRecord(data);
   await env.PATROL_KV.put(keyOf(date,shift),JSON.stringify(rec),{expirationTtl:TTL});
