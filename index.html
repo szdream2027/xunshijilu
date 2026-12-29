@@ -936,7 +936,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <button type="button" class="main" id="atGen">生成本月考勤</button>
 <div class="otCards" id="atCards"></div>
 </div>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261245</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261246</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3242,14 +3242,20 @@ function fireRow(e){
   fireRenumber();firePhotoShow(d);
   return d;
 }
+function isBlankFireEntry(e){
+  /* 等级、状态是下拉默认值不算填写；其余字段和照片全空才算完全空白 */
+  return !e.note&&!e.ticket&&!e.applicant&&!e.dept&&!e.leader&&!e.executor&&!e.place&&!e.detail&&!e.start&&!e.end&&!e.securityLead&&!(e.photos&&e.photos.length);
+}
 function collectFireEntries(){
   var out=[];
   document.querySelectorAll("#hoFireEntries .fireEntry").forEach(function(d){
     function v(sel){return d.querySelector(sel).value.trim();}
-    out.push({level:d.querySelector(".f-level").value,note:v(".f-note"),ticket:v(".f-ticket"),applicant:v(".f-applicant"),
+    var e={level:d.querySelector(".f-level").value,note:v(".f-note"),ticket:v(".f-ticket"),applicant:v(".f-applicant"),
       dept:v(".f-dept"),leader:v(".f-leader"),executor:v(".f-executor"),place:v(".f-place"),detail:v(".f-detail"),
       start:d.querySelector(".f-start").value,end:d.querySelector(".f-end").value,securityLead:v(".f-security"),
-      status:d.querySelector(".f-status").value,photos:(d._photos||[]).slice()});
+      status:d.querySelector(".f-status").value,photos:(d._photos||[]).slice()};
+    if(isBlankFireEntry(e))return; /* 误点新增留下的完全空白条目自动忽略，不拦截保存、也不存进记录 */
+    out.push(e);
   });
   return out;
 }
@@ -3270,7 +3276,7 @@ $("hoSave").addEventListener("click",function(){
     if(!e.securityLead)miss.push(p+"安保消防队负责人");
     if(e.status==="动火已完成"&&!e.photos.length&&$("hoDate").value>"2026-12-27")miss.push(p+"动火工作票照片（已完成必须拍照）");
   });
-  if(miss.length){msg("有动火必须填全："+miss.join("、")+"，填完才能保存。不需要的空白工作票点删除。");return;}
+  if(miss.length){msg("有动火必须填全："+miss.join("、")+"，填完才能保存。");return;}
   if(!code()){msg("请先在上方云端分工处输入并保存队内口令。");return;}
   var rec=collect();
   msg("正在保存…");
