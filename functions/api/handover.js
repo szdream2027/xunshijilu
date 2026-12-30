@@ -25,7 +25,10 @@ function cleanRecord(r){
   const passes=(Array.isArray(r.passes)?r.passes:[]).slice(0,50).map(p=>({
     unit:str(p&&p.unit,40),who:str(p&&p.who,40),
     count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0)),
-    cancelDate:validDate(p&&p.cancelDate)?p.cancelDate:""
+    expireDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
+    cancelDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
+    passId:/^[A-Za-z0-9_-]{16,64}$/.test((p&&p.passId)||"")?p.passId:"",
+    revoked:!!(p&&p.revoked)
   })).filter(p=>p.unit);
   const cleanPhotos=a=>(Array.isArray(a)?a:[]).map(v=>str(v,400000)).filter(v=>v.startsWith("data:image/")).slice(0,10);
   const cleanEntry=e=>{e=e||{};return{
