@@ -892,7 +892,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div id="handoverPanel">
 <h3>交接班记录</h3>
 <div style="font-size:13px;color:#666">输队内口令后填写（口令在上方云端分工处保存）；记录存云端可查历史，未离厂来访自动结转下一班；单位、来访人姓名、来访事项、接待人、出入证办理人、特种作业资格证种类、动火申请人/部门/负责人/执行人/安保消防队负责人先手写、自动保存、下次下拉。</div>
-<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist><datalist id="hoVisitorMatters"></datalist><datalist id="hoFireApplicants"></datalist><datalist id="hoFireDepts"></datalist><datalist id="hoFireLeaders"></datalist><datalist id="hoFireExecutors"></datalist><datalist id="hoFireSecurityLeads"></datalist><datalist id="hoCertTypes"></datalist>
+<datalist id="hoUnits"></datalist><datalist id="hoHosts"></datalist><datalist id="hoPassNames"></datalist><datalist id="hoVisitorNames"></datalist><datalist id="hoVisitorMatters"></datalist><datalist id="hoFireApplicants"></datalist><datalist id="hoFireDepts"></datalist><datalist id="hoFireLeaders"></datalist><datalist id="hoFireExecutors"></datalist><datalist id="hoFireSecurityLeads"></datalist><datalist id="hoCertTypes"></datalist><datalist id="hoPassReasons"></datalist>
 <div class="hrow"><div><label>日期（万年历点选）</label><input type="date" id="hoDate"></div>
 <div><label>班次</label><select id="hoShift"><option>白班</option><option>中班</option><option>夜班</option></select></div></div>
 <label>本班值班人员（自动带出，可改）</label><div class="people" id="hoDutyPeople"></div>
@@ -912,7 +912,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="labelrow"><h4>三、工作重点（长期模板，可手写修改）</h4><button type="button" class="hoVoice" data-target="hoKeypoints">语音输入</button></div>
 <textarea id="hoKeypoints" rows="11"></textarea>
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
-<h4>四、办理出入证（单位、办理人先手写，后自动保存下拉；拍持证人头像、填到期时间，有特种作业资格证的填种类和有效期并导入资格证照片，点「生成二维码」存云端登记，打印贴在证上）</h4><div style="font-size:13px;color:#666;margin-bottom:6px">说明：二维码只带随机编号，头像、到期时间和资格证信息存云端。门岗扫码显示系统头像和资格证，核对与持证人本人一致、未过期才放行；头像不符拒绝入内。没有资格证选「无」，不用填有效期、不用导入照片。丢证点「作废此证」，作废后扫码红灯。</div><div id="hoPasses"></div>
+<h4>四、办理出入证（单位、办理人先手写，后自动保存下拉；拍持证人头像、填办理原因和到期时间，有特种作业资格证的填种类和有效期并导入资格证照片，点「生成二维码」存云端登记，打印贴在证上）</h4><div style="font-size:13px;color:#666;margin-bottom:6px">说明：二维码只带随机编号，头像、到期时间和资格证信息存云端。门岗扫码显示系统头像和资格证，核对与持证人本人一致、未过期才放行；头像不符拒绝入内。没有资格证选「无」，不用填有效期、不用导入照片。丢证点「作废此证」，作废后扫码红灯。</div><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增出入证</button>
 <div id="passLedger" style="margin-top:14px;border:1px solid #9db98a;border-radius:10px;padding:10px;background:#f7fbf2">
 <div style="font-size:16px;font-weight:bold;color:#375623">出入证台账（云端固定记录）</div>
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261252</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261253</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -2978,6 +2978,7 @@ window.__cloudShared={st:function(){return st;},pruneStale:pruneStale,switchShif
 (function(){
 var PRESET_UNITS=["访友","津粤施工","大鹏","送菜","香年保洁","厂区保洁","南天项目","中石化建"];
 var PRESET_MATTERS=["施工","送货","访友","检修","检查","会议","其他"];
+var PRESET_PASS_REASONS=["施工","检修","送货","访友","检查","会议","其他"];
 var PRESET_CERTS=["电工","焊工","高处作业","制冷与空调","起重","叉车","消防设施操作员","无"];
 var PRESET_HOSTS=["阳建顺","叶宗华","刘强","唐晓君","曾宪安","张永吉","吴华吉","刘凯","罗煜","郑子豪","黄天翔","郭锦城"];
 var DEFAULT_KP=[
@@ -3038,6 +3039,7 @@ function passRow(p){
   d.innerHTML='<div class="hrow"><div><label>单位（手写或下拉）</label><input class="p-unit" list="hoUnits" value="'+esc(p.unit||"")+'"></div>'+
   '<div><label>办理人（持证人）</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
   '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div></div>"+
+  '<div class="hrow"><div><label>办理原因（手写或下拉）</label><input class="p-reason" list="hoPassReasons" placeholder="如：施工" value="'+esc(p.reason||"")+'"></div></div>'+
   '<div class="hrow"><div><label>到期时间</label><input type="date" class="p-expire" value="'+esc(p.expireDate||p.cancelDate||"")+'"></div>'+
   '<div><label>持证人头像</label><button type="button" class="p-photoBtn" style="background:#2456a6;color:#fff;border:0;border-radius:8px;padding:10px 6px;width:100%">拍持证人头像</button>'+
   '<input type="file" class="p-photoFile" accept="image/*" style="display:none"></div>'+
@@ -3081,7 +3083,8 @@ function passRow(p){
   d.querySelector(".p-certImg").addEventListener("click",function(){if(d._certPhoto)window.showBigPhoto(d._certPhoto,"资格证照片");});
   d.querySelector(".p-qr").addEventListener("click",function(){
     var unit=d.querySelector(".p-unit").value.trim(),who=d.querySelector(".p-who").value.trim(),exp=d.querySelector(".p-expire").value;
-    if(!unit||!who||!exp){alert("生成二维码前请填全：单位、办理人（持证人）、到期时间。");return;}
+    var reason=d.querySelector(".p-reason").value.trim();
+    if(!unit||!who||!reason||!exp){alert("生成二维码前请填全：单位、办理人（持证人）、办理原因、到期时间。");return;}
     var cert=certOf();
     if(cert.type&&cert.type!=="无"){
       if(!cert.expire){alert("已填特种作业资格证种类，请填资格证有效期。没有资格证请把种类改成「无」。");return;}
@@ -3091,7 +3094,7 @@ function passRow(p){
     if(d._revoked){d._passId="";d._revoked=false;}
     if(!code()){alert("请先在上方云端分工处输入并保存队内口令，再生成二维码。");return;}
     var btn=this;btn.disabled=true;btn.textContent="正在存云端…";
-    window.registerPass({id:d._passId,unit:unit,who:who,expireDate:exp,photo:d._photo,certType:cert.type||"无",certExpireDate:cert.type&&cert.type!=="无"?cert.expire:"",certPhoto:cert.type&&cert.type!=="无"?d._certPhoto:""}).then(function(rec){
+    window.registerPass({id:d._passId,unit:unit,who:who,reason:reason,expireDate:exp,photo:d._photo,certType:cert.type||"无",certExpireDate:cert.type&&cert.type!=="无"?cert.expire:"",certPhoto:cert.type&&cert.type!=="无"?d._certPhoto:""}).then(function(rec){
       d._passId=rec.id;d._revoked=false;if(window.loadPassLedger)window.loadPassLedger();
       if(rec.photo){d._photo=rec.photo;showPhoto(rec.photo);}
       if(rec.certPhoto){d._certPhoto=rec.certPhoto;showCertPhoto(rec.certPhoto);}
@@ -3119,6 +3122,7 @@ function passRow(p){
     fetch("/api/pass?id="+encodeURIComponent(d._passId)).then(function(r){return r.json();}).then(function(j){
       if(j&&j.found){
         if(j.photo){d._photo=j.photo;showPhoto(j.photo);}
+        if(j.reason&&!d.querySelector(".p-reason").value)d.querySelector(".p-reason").value=j.reason;
         if(j.certType)d.querySelector(".p-certType").value=j.certType;
         if(j.certExpireDate)d.querySelector(".p-certExpire").value=j.certExpireDate;
         if(j.certPhoto){d._certPhoto=j.certPhoto;showCertPhoto(j.certPhoto);}
@@ -3138,7 +3142,7 @@ function collect(){
   var passes=[];
   document.querySelectorAll("#hoPasses .passrow").forEach(function(d){
     var unit=d.querySelector(".p-unit").value.trim();if(!unit)return;
-    passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),
+    passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),reason:d.querySelector(".p-reason").value.trim(),
       count:parseInt(d.querySelector(".p-count").value)||0,expireDate:d.querySelector(".p-expire").value,cancelDate:d.querySelector(".p-expire").value,
       certType:d.querySelector(".p-certType").value.trim()||"无",
       certExpireDate:(d.querySelector(".p-certType").value.trim()&&d.querySelector(".p-certType").value.trim()!=="无")?d.querySelector(".p-certExpire").value:"",
@@ -3183,7 +3187,7 @@ function genText(rec){
   fireLines.forEach(function(x){lines.push(x);});
   lines.push(
     "","四、办理出入证：");
-  rec.passes.forEach(function(x){var exp=x.expireDate||x.cancelDate;lines.push(x.unit+"："+x.count+"张"+(x.who?"，办理人（持证人）："+x.who:"")+"，"+(exp?"到期时间："+exp:"到期时间未填")+(x.certType&&x.certType!=="无"?"，特种作业资格证："+x.certType+"，资格证有效期："+(x.certExpireDate||"未填"):"，特种作业资格证：无")+(x.passId?"，已云端登记（编号尾号"+x.passId.slice(-6)+"）":"")+(x.revoked?"，已作废":""));});
+  rec.passes.forEach(function(x){var exp=x.expireDate||x.cancelDate;lines.push(x.unit+"："+x.count+"张"+(x.who?"，办理人（持证人）："+x.who:"")+(x.reason?"，办理原因："+x.reason:"")+"，"+(exp?"到期时间："+exp:"到期时间未填")+(x.certType&&x.certType!=="无"?"，特种作业资格证："+x.certType+"，资格证有效期："+(x.certExpireDate||"未填"):"，特种作业资格证：无")+(x.passId?"，已云端登记（编号尾号"+x.passId.slice(-6)+"）":"")+(x.revoked?"，已作废":""));});
   return lines.join("\n");
 }
 function api(path,opts){
@@ -3201,6 +3205,7 @@ function applyDict(dict){
   fillDatalist("hoUnits",uniq(PRESET_UNITS.concat(dict.units||[])));
   fillDatalist("hoHosts",uniq(PRESET_HOSTS.concat(dict.hosts||[])));
   fillDatalist("hoCertTypes",uniq(PRESET_CERTS.concat(dict.certTypes||[])));
+  fillDatalist("hoPassReasons",uniq(PRESET_PASS_REASONS.concat(dict.passReasons||[])));
   fillDatalist("hoPassNames",uniq((dict.passNames||[]).concat(dict.hosts||[])));
   fillDatalist("hoVisitorNames",uniq(dict.visitorNames||[]));
   fillDatalist("hoVisitorMatters",uniq(PRESET_MATTERS.concat(dict.visitorMatters||[])));
@@ -3580,7 +3585,7 @@ window.passApi=function(path,opts){
     if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
 };
 window.registerPass=function(d){
-  var body={action:d.id?"update":"create",unit:d.unit,who:d.who,expireDate:d.expireDate,photo:d.photo||"",
+  var body={action:d.id?"update":"create",unit:d.unit,who:d.who,reason:d.reason||"",expireDate:d.expireDate,photo:d.photo||"",
     certType:d.certType||"无",certExpireDate:d.certExpireDate||"",certPhoto:d.certPhoto||""};
   if(d.id)body.id=d.id;
   return window.passApi("/api/pass",{method:"POST",body:JSON.stringify(body)});
@@ -3599,7 +3604,7 @@ window.passLedgerStatus=function(e){
 window.renderPassLedger=function(){
   var box=document.getElementById("passLedgerList");if(!box)return;
   var q=((document.getElementById("passLedgerSearch")||{}).value||"").trim();
-  var list=window.passLedgerData.filter(function(e){return !q||(e.who||"").indexOf(q)>=0||(e.unit||"").indexOf(q)>=0;});
+  var list=window.passLedgerData.filter(function(e){return !q||(e.who||"").indexOf(q)>=0||(e.unit||"").indexOf(q)>=0||(e.reason||"").indexOf(q)>=0;});
   function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   if(!window.passLedgerData.length){box.innerHTML="暂无已登记出入证。办证登记后自动进台账。";return;}
   if(!list.length){box.innerHTML="没有搜到「"+esc(q)+"」的出入证。";return;}
@@ -3607,7 +3612,7 @@ window.renderPassLedger=function(){
     var st=window.passLedgerStatus(e);
     var cert=e.certType&&e.certType!=="无"?(" · 资格证："+esc(e.certType)+(e.certExpireDate?"（有效期 "+esc(e.certExpireDate)+"）":"")):" · 资格证：无";
     var btn=e.revoked?"":'<button type="button" class="passLedgerRevoke" data-id="'+esc(e.id)+'" data-who="'+esc(e.who)+'" style="background:#c0392b;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:14px">作废</button>';
-    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #dde8d2;padding:8px 2px"><div><b>'+esc(e.who||"未填")+'</b> · '+esc(e.unit||"未填")+'<br><span style="color:#666">到期 '+esc(e.expireDate||"未填")+cert+' · 编号尾号 '+esc(String(e.id).slice(-6))+'</span></div><div style="text-align:right;white-space:nowrap"><span style="color:'+st.c+';font-weight:bold">'+st.t+'</span><br>'+btn+'</div></div>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #dde8d2;padding:8px 2px"><div><b>'+esc(e.who||"未填")+'</b> · '+esc(e.unit||"未填")+(e.reason?'<br><span style="color:#666">办理原因：'+esc(e.reason)+'</span>':"")+'<br><span style="color:#666">到期 '+esc(e.expireDate||"未填")+cert+' · 编号尾号 '+esc(String(e.id).slice(-6))+'</span></div><div style="text-align:right;white-space:nowrap"><span style="color:'+st.c+';font-weight:bold">'+st.t+'</span><br>'+btn+'</div></div>';
   }).join("");
   box.querySelectorAll(".passLedgerRevoke").forEach(function(b){
     b.addEventListener("click",function(){
@@ -3697,7 +3702,7 @@ window.showPassQR=function(rec){
   m.innerHTML='<div style="background:#fff;border-radius:14px;padding:16px;max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto">'
     +'<div style="font-size:18px;font-weight:700;margin-bottom:8px">出入证二维码</div>'
     +'<img alt="出入证二维码" style="width:100%;max-width:340px;border:1px solid #ddd" src="'+cv.toDataURL("image/png")+'">'
-    +'<div style="font-size:14px;margin:8px 0">'+esc2(unit)+' · 持证人：'+esc2(who)+'<br>到期时间：'+esc2(exp)
+    +'<div style="font-size:14px;margin:8px 0">'+esc2(unit)+' · 持证人：'+esc2(who)+(rec.reason?'<br>办理原因：'+esc2(rec.reason):"")+'<br>到期时间：'+esc2(exp)
     +(rec.certType&&rec.certType!=="无"?'<br>特种作业资格证：'+esc2(rec.certType)+'，有效期：'+esc2(rec.certExpireDate||"未填"):'<br>特种作业资格证：无')+'</div>'
     +'<div style="font-size:13px;color:#666;margin-bottom:10px">已云端登记（编号尾号 '+esc2(String(rec.id).slice(-6))+'），头像已存云端、不在二维码里。长按图片保存，或截图打印贴在出入证上。门岗扫码显示系统头像，核对与持证人本人一致、未过期才放行。</div>'
     +'<button type="button" id="passQrClose" style="background:#1a7f37;color:#fff;border:0;border-radius:8px;padding:12px 28px;font-size:16px">关闭</button></div>';
@@ -3764,6 +3769,7 @@ window.showPassVerifyCard=function(unit,who,exp,closeable,opts){
     +'<div style="padding:20px;font-size:19px;line-height:2">'
     +'<div>单位：<b>'+esc2(unit||"未填")+'</b></div>'
     +'<div>持证人：<b>'+esc2(who||"未填")+'</b></div>'
+    +(opts.reason?'<div>办理原因：<b>'+esc2(opts.reason)+'</b></div>':"")
     +'<div>到期时间：<b>'+esc2(exp||"未填")+'</b></div>'+certHtml
     +'<div style="font-size:15px;color:#c0392b;font-weight:700;line-height:1.7;margin-top:8px">'+note+'</div>'
     +'</div><div style="padding:0 20px 22px">'+foot+'</div></div>';
@@ -3786,7 +3792,7 @@ window.verifyPassById=function(id,closeable){
       return "notfound";
     }
     var st=j.revoked?"revoked":window.passVerifyState(j.expireDate);
-    window.showPassVerifyCard(j.unit,j.who,j.expireDate,closeable,{state:st,photo:j.photo||"",certType:j.certType||"",certExpireDate:j.certExpireDate||"",certPhoto:j.certPhoto||""});
+    window.showPassVerifyCard(j.unit,j.who,j.expireDate,closeable,{state:st,photo:j.photo||"",reason:j.reason||"",certType:j.certType||"",certExpireDate:j.certExpireDate||"",certPhoto:j.certPhoto||""});
     return st;
   }).catch(function(){
     window.showPassVerifyCard("","","",closeable,{state:"notfound"});
