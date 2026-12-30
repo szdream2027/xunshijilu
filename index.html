@@ -877,6 +877,17 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 .otEntry{border-bottom:1px solid #e3ecd9;padding:8px 0;font-size:14px}
 #hoOut{display:none;margin-top:10px}#hoOut textarea{height:340px;font-size:14px;line-height:1.6}
 </style>
+<style>
+/* v20261250 浅底按钮深色字：白底面板按钮不再继承页面浅色字 */
+#cloudPanel button{color:#123a63;border:1.5px solid #1d4e89;font-weight:700}
+#cloudPanel button.on{color:#fff}
+#cloudPanel button.claim{color:#fff;background:#b9540a;border-color:#8f3f06}
+#cloudPanel button.ln:disabled{opacity:1;color:#516273;background:#eef1f4;border-color:#8fa6ba}
+#handoverPanel button,.otPanel button{color:#2e4a1f;border:1.5px solid #548235;font-weight:700}
+#handoverPanel button.main,.otPanel button.main,#handoverPanel button.hoVoice{color:#fff}
+#handoverPanel button:disabled,.otPanel button:disabled{opacity:.75;color:#2e4a1f}
+</style>
+
 <button id="handoverToggle" type="button">交接班记录（点开填写）</button>
 <div id="handoverPanel">
 <h3>交接班记录</h3>
@@ -937,7 +948,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261249</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261250</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
