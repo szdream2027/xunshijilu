@@ -1,5 +1,5 @@
 // 交接班记录：输队内口令读写，存 Cloudflare KV（PATROL_KV）。
-// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/出入证办理人/来访人姓名/来访事项/动火申请人/部门/负责人/执行人/安保消防队负责人自动储存，全队共用）。
+// 记录键 handover:YYYY-MM-DD:班次（保留2年）；字典键 handover:dict（单位/接待人/出入证办理人/特种作业资格证种类/来访人姓名/来访事项/动火申请人/部门/负责人/执行人/安保消防队负责人自动储存，全队共用）。
 // GET 返回本班记录（无则null）、字典、上一班未离厂来访（自动结转）、上一班工作重点模板。
 const SHIFTS=["白班","中班","夜班"];
 const TTL=2*365*24*3600;
@@ -27,6 +27,8 @@ function cleanRecord(r){
     count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0)),
     expireDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
     cancelDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
+    certType:str(p&&p.certType,60)||"无",
+    certExpireDate:(str(p&&p.certType,60)&&str(p&&p.certType,60)!=="无"&&validDate(p&&p.certExpireDate))?p.certExpireDate:"",
     passId:/^[A-Za-z0-9_-]{16,64}$/.test((p&&p.passId)||"")?p.passId:"",
     revoked:!!(p&&p.revoked)
   })).filter(p=>p.unit);
@@ -55,13 +57,14 @@ function cleanRecord(r){
 }
 async function loadDict(env){
   try{const v=await env.PATROL_KV.get("handover:dict");if(v)return JSON.parse(v);}catch(e){}
-  return{units:[],hosts:[],passNames:[],visitorNames:[],visitorMatters:[],fireApplicants:[],fireDepts:[],fireLeaders:[],fireExecutors:[],fireSecurityLeads:[]};
+  return{units:[],hosts:[],passNames:[],certTypes:[],visitorNames:[],visitorMatters:[],fireApplicants:[],fireDepts:[],fireLeaders:[],fireExecutors:[],fireSecurityLeads:[]};
 }
 function mergeDict(dict,rec){
   const add=(arr,vals)=>{const s=new Set(arr||[]);vals.forEach(v=>{if(v)s.add(v);});return Array.from(s).slice(-300);};
   dict.units=add(dict.units,[].concat(rec.visitors.map(v=>v.unit),rec.passes.map(p=>p.unit)));
   dict.hosts=add(dict.hosts,rec.visitors.map(v=>v.host));
   dict.passNames=add(dict.passNames,rec.passes.map(p=>p.who));
+  dict.certTypes=add(dict.certTypes,rec.passes.map(p=>p.certType).filter(t=>t&&t!=="无"));
   dict.visitorNames=add(dict.visitorNames,rec.visitors.map(v=>v.name));
   dict.visitorMatters=add(dict.visitorMatters,rec.visitors.map(v=>v.matter));
   const fe=rec.fireEntries||[];

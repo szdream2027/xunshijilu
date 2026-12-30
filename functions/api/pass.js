@@ -1,4 +1,4 @@
-// 出入证云端登记：制作时拍持证人头像，单位/持证人/到期时间/头像存 Cloudflare KV（PATROL_KV，键 pass:<随机编号>）。
+// 出入证云端登记：制作时拍持证人头像，单位/持证人/到期时间/头像/特种作业资格证（种类/有效期/照片）存 Cloudflare KV（PATROL_KV，键 pass:<随机编号>）。
 // 二维码只带随机编号 https://xunshijilu.pages.dev/?passid=编号，头像不进二维码。
 // 写入/更新/作废须队内口令（请求头 x-team-code）；扫码读取凭随机编号（不可猜），不需口令，微信扫一扫也能看。
 // 部署位置：functions/api/pass.js
@@ -22,17 +22,19 @@ function newId() {
   for (const x of b) s += String.fromCharCode(x);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-function cleanPhoto(p) {
+function cleanPhoto(p, max) {
   p = String(p || "");
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(p)) return "";
-  if (p.length > 400000) return ""; // 前端已压缩到480px，正常远小于此
+  if (p.length > (max || 400000)) return ""; // 头像前端压缩到480px、资格证照片最长边1000px，正常远小于上限
   return p;
 }
 function publicRec(id, r) {
   return {
     ok: true, found: true, id: id,
     unit: r.unit || "", who: r.who || "", expireDate: r.expireDate || "",
-    photo: r.photo || "", revoked: !!r.revoked,
+    photo: r.photo || "",
+    certType: r.certType || "", certExpireDate: r.certExpireDate || "", certPhoto: r.certPhoto || "",
+    revoked: !!r.revoked,
     createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0, revokedAt: r.revokedAt || 0
   };
 }
@@ -58,7 +60,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.PATROL_KV) return json({ error: "存储未绑定" }, 503);
   if (!auth(request, env)) return json({ error: "口令不对" }, 401);
   const body = await request.text();
-  if (body.length > 600000) return json({ error: "数据太大，头像请重新拍" }, 413);
+  if (body.length > 1400000) return json({ error: "数据太大，头像或资格证照片请重新导入" }, 413);
   let data;
   try { data = JSON.parse(body); } catch (e) { return json({ error: "格式不对" }, 400); }
   const action = str(data.action, 20) || "create";
@@ -80,6 +82,13 @@ export async function onRequestPost({ request, env }) {
     if (!unit || !who || !validDate(exp)) return json({ error: "请填全：单位、持证人、到期时间" }, 400);
     const photo = cleanPhoto(data.photo);
     if (data.photo && !photo) return json({ error: "头像照片不合格，请重新拍" }, 400);
+    // 特种作业资格证：选「无」或留空可不填有效期、不导入照片；填了种类必须有有效期和照片（更新时可沿用已登记照片）
+    const certType = str(data.certType, 60) || "无";
+    const hasCert = certType !== "无";
+    const certExpireDate = hasCert ? str(data.certExpireDate, 10) : "";
+    if (hasCert && !validDate(certExpireDate)) return json({ error: "请填资格证有效期" }, 400);
+    const certPhoto = hasCert ? cleanPhoto(data.certPhoto, 700000) : "";
+    if (hasCert && data.certPhoto && !certPhoto) return json({ error: "资格证照片不合格，请重新导入" }, 400);
 
     if (action === "update") {
       const id = str(data.id, 64);
@@ -90,15 +99,24 @@ export async function onRequestPost({ request, env }) {
       rec.unit = unit; rec.who = who; rec.expireDate = exp;
       if (photo) rec.photo = photo;
       if (!rec.photo) return json({ error: "请拍持证人头像" }, 400);
+      if (hasCert) {
+        const keepPhoto = certPhoto || (rec.certType === certType ? (rec.certPhoto || "") : "");
+        if (!keepPhoto) return json({ error: "请导入资格证照片" }, 400);
+        rec.certType = certType; rec.certExpireDate = certExpireDate; rec.certPhoto = keepPhoto;
+      } else {
+        rec.certType = "无"; rec.certExpireDate = ""; rec.certPhoto = "";
+      }
       rec.updatedAt = Date.now();
       await env.PATROL_KV.put("pass:" + id, JSON.stringify(rec), { expirationTtl: TTL });
       return json(publicRec(id, rec));
     }
 
     if (!photo) return json({ error: "请拍持证人头像" }, 400);
+    if (hasCert && !certPhoto) return json({ error: "请导入资格证照片" }, 400);
     const id = newId();
     const rec = {
       unit: unit, who: who, expireDate: exp, photo: photo,
+      certType: certType, certExpireDate: certExpireDate, certPhoto: certPhoto,
       revoked: false, createdAt: Date.now(), updatedAt: Date.now(), revokedAt: 0
     };
     await env.PATROL_KV.put("pass:" + id, JSON.stringify(rec), { expirationTtl: TTL });
