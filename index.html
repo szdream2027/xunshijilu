@@ -878,7 +878,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 #hoOut{display:none;margin-top:10px}#hoOut textarea{height:340px;font-size:14px;line-height:1.6}
 </style>
 <style>
-/* v20261250 浅底按钮深色字：白底面板按钮不再继承页面浅色字 */
+/* v20261251 浅底按钮深色字：白底面板按钮不再继承页面浅色字 */
 #cloudPanel button{color:#123a63;border:1.5px solid #1d4e89;font-weight:700}
 #cloudPanel button.on{color:#fff}
 #cloudPanel button.claim{color:#fff;background:#b9540a;border-color:#8f3f06}
@@ -948,7 +948,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261250</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261251</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -2993,8 +2993,10 @@ function msg(t){$("hoMsg").textContent=t;}
 function pad(n){return (n<10?"0":"")+n;}
 function fmtDate(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function curShift(){var h=new Date().getHours();return h>=16?"中班":(h>=8?"白班":"夜班");}
-function nextOf(date,shift){var i=SHIFTS.indexOf(shift);if(i<2)return{date:date,shift:SHIFTS[i+1]};
-  var d=new Date(date+"T12:00:00");d.setDate(d.getDate()+1);return{date:fmtDate(d),shift:"白班"};}
+function nextOf(date,shift){/* 实际顺序：夜班00-08→白班08-16→中班16-24→次日夜班 */
+  if(shift==="夜班")return{date:date,shift:"白班"};
+  if(shift==="白班")return{date:date,shift:"中班"};
+  var d=new Date(date+"T12:00:00");d.setDate(d.getDate()+1);return{date:fmtDate(d),shift:"夜班"};}
 function people(el,names,next){
   el.innerHTML="";
   (names||[]).forEach(function(n){
