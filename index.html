@@ -901,7 +901,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="labelrow"><h4>三、工作重点（长期模板，可手写修改）</h4><button type="button" class="hoVoice" data-target="hoKeypoints">语音输入</button></div>
 <textarea id="hoKeypoints" rows="11"></textarea>
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
-<h4>四、办理出入证（单位、办理人先手写，后自动保存下拉；填到期时间，点「生成二维码」保存/打印贴在证上，门岗扫码核对单位、持证人和是否过期）</h4><div style="font-size:13px;color:#666;margin-bottom:6px">说明：二维码是明文信息核对，防伪靠照片人脸核对。</div><div id="hoPasses"></div>
+<h4>四、办理出入证（单位、办理人先手写，后自动保存下拉；拍持证人头像、填到期时间，点「生成二维码」存云端登记，打印贴在证上）</h4><div style="font-size:13px;color:#666;margin-bottom:6px">说明：二维码只带随机编号，头像和到期时间存云端。门岗扫码显示系统头像，核对与持证人本人一致、未过期才放行；头像不符拒绝入内。丢证点「作废此证」，作废后扫码红灯。</div><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增出入证</button>
 <h4>五、交班与接班签字（手指手写）</h4>
 <div class="hrow"><div><label>交班人签字</label><canvas id="hoSigOut" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigOutClear">清除重签</button></div>
@@ -937,7 +937,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261247</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261248</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3014,19 +3014,69 @@ function visitRow(v){
 function passRow(p){
   p=p||{};
   var d=document.createElement("div");d.className="passrow";
+  d._photo="";d._passId=p.passId||"";d._revoked=!!p.revoked;
   d.innerHTML='<div class="hrow"><div><label>单位（手写或下拉）</label><input class="p-unit" list="hoUnits" value="'+esc(p.unit||"")+'"></div>'+
   '<div><label>办理人（持证人）</label><input class="p-who" list="hoPassNames" value="'+esc(p.who||"")+'"></div>'+
   '<div><label>张数（下拉）</label><select class="p-count">'+numOpts(p.count||1,50,"张")+"</select></div></div>"+
   '<div class="hrow"><div><label>到期时间</label><input type="date" class="p-expire" value="'+esc(p.expireDate||p.cancelDate||"")+'"></div>'+
-  '<div><label>&nbsp;</label><button type="button" class="p-qr" style="background:#1a7f37;color:#fff;border:0;border-radius:8px;padding:10px 6px;width:100%">生成二维码</button></div>'+
-  '<div><label>&nbsp;</label><button type="button" class="p-del">删除</button></div></div>';
+  '<div><label>持证人头像</label><button type="button" class="p-photoBtn" style="background:#2456a6;color:#fff;border:0;border-radius:8px;padding:10px 6px;width:100%">拍持证人头像</button>'+
+  '<input type="file" class="p-photoFile" accept="image/*" style="display:none"></div>'+
+  '<div><label>&nbsp;</label><img class="p-photoImg" alt="持证人头像" style="display:none;width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid #2456a6"></div></div>'+
+  '<div class="p-status" style="font-size:13px;margin:4px 0;color:#666"></div>'+
+  '<div class="hrow"><div><button type="button" class="p-qr" style="background:#1a7f37;color:#fff;border:0;border-radius:8px;padding:12px 6px;width:100%;font-weight:bold">生成二维码（存云端）</button></div>'+
+  '<div><button type="button" class="p-revoke" style="background:#c0392b;color:#fff;border:0;border-radius:8px;padding:12px 6px;width:100%">作废此证</button></div>'+
+  '<div><button type="button" class="p-del" style="width:100%;padding:12px 6px">删除</button></div></div>';
+  function status(t,color){var el=d.querySelector(".p-status");el.textContent=t;el.style.color=color||"#666";}
+  function showPhoto(src){var img=d.querySelector(".p-photoImg");if(src){img.src=src;img.style.display="block";}else{img.removeAttribute("src");img.style.display="none";}}
+  function refreshStatus(){
+    if(d._revoked)status("此证已作废，扫码红灯不可进。重新办证请点「生成二维码」生成新证。","#c0392b");
+    else if(d._passId)status("已云端登记（编号尾号 "+d._passId.slice(-6)+"），头像已存云端。改了信息再点「生成二维码」更新登记，二维码不用重贴。","#1a7f37");
+    else if(d._photo)status("头像已拍，点「生成二维码」存云端登记。","#2456a6");
+    else status("先拍持证人头像，再生成二维码。");
+  }
+  d.querySelector(".p-photoBtn").addEventListener("click",function(){d.querySelector(".p-photoFile").click();});
+  d.querySelector(".p-photoFile").addEventListener("change",function(){
+    var f=this.files&&this.files[0];this.value="";if(!f)return;
+    status("正在处理头像…");
+    window.compressPassPhoto(f).then(function(data){
+      d._photo=data;showPhoto(data);refreshStatus();
+    }).catch(function(){status("头像读取失败，请重新拍。","#c0392b");});
+  });
   d.querySelector(".p-qr").addEventListener("click",function(){
     var unit=d.querySelector(".p-unit").value.trim(),who=d.querySelector(".p-who").value.trim(),exp=d.querySelector(".p-expire").value;
     if(!unit||!who||!exp){alert("生成二维码前请填全：单位、办理人（持证人）、到期时间。");return;}
-    window.showPassQR(unit,who,exp);
+    if(!d._passId&&!d._photo){alert("请先拍持证人头像，再生成二维码。");return;}
+    if(d._revoked){d._passId="";d._revoked=false;}
+    if(!code()){alert("请先在上方云端分工处输入并保存队内口令，再生成二维码。");return;}
+    var btn=this;btn.disabled=true;btn.textContent="正在存云端…";
+    window.registerPass({id:d._passId,unit:unit,who:who,expireDate:exp,photo:d._photo}).then(function(rec){
+      d._passId=rec.id;d._revoked=false;
+      if(rec.photo){d._photo=rec.photo;showPhoto(rec.photo);}
+      refreshStatus();
+      window.showPassQR(rec);
+    }).catch(function(e){alert("存云端失败："+e.message+"。请确认口令已保存、网络正常，再重试。");})
+    .then(function(){btn.disabled=false;btn.textContent="生成二维码（存云端）";});
+  });
+  d.querySelector(".p-revoke").addEventListener("click",function(){
+    if(!d._passId){alert("这张证还没生成二维码登记，没有可作废的编号。");return;}
+    if(d._revoked){alert("此证已作废。");return;}
+    if(!code()){alert("请先在上方云端分工处输入并保存队内口令，再作废。");return;}
+    var who=d.querySelector(".p-who").value.trim();
+    if(!confirm("确认作废"+(who?"「"+who+"」":"这张")+"出入证？作废后扫码红灯不可进，不能恢复，只能重新办证。"))return;
+    var btn=this;btn.disabled=true;
+    window.revokePass(d._passId).then(function(){
+      d._revoked=true;refreshStatus();alert("已作废。队员扫这张证会显示红灯不可进。");
+    }).catch(function(e){alert("作废失败："+e.message);})
+    .then(function(){btn.disabled=false;});
   });
   d.querySelector(".p-del").addEventListener("click",function(){d.remove();});
   $("hoPasses").appendChild(d);
+  refreshStatus();
+  if(d._passId&&!d._photo){
+    fetch("/api/pass?id="+encodeURIComponent(d._passId)).then(function(r){return r.json();}).then(function(j){
+      if(j&&j.found){if(j.photo){d._photo=j.photo;showPhoto(j.photo);}d._revoked=!!j.revoked;refreshStatus();}
+    }).catch(function(){});
+  }
 }
 function collect(){
   var visitors=[];
@@ -3040,7 +3090,8 @@ function collect(){
   document.querySelectorAll("#hoPasses .passrow").forEach(function(d){
     var unit=d.querySelector(".p-unit").value.trim();if(!unit)return;
     passes.push({unit:unit,who:d.querySelector(".p-who").value.trim(),
-      count:parseInt(d.querySelector(".p-count").value)||0,expireDate:d.querySelector(".p-expire").value,cancelDate:d.querySelector(".p-expire").value});
+      count:parseInt(d.querySelector(".p-count").value)||0,expireDate:d.querySelector(".p-expire").value,cancelDate:d.querySelector(".p-expire").value,
+      passId:d._passId||"",revoked:!!d._revoked});
   });
   var fireEntries=collectFireEntries();
   var f0=fireEntries[0]||{level:"无动火",note:"",ticket:"",applicant:"",dept:"",leader:"",executor:"",place:"",detail:"",start:"",end:"",securityLead:"",status:"动火进行中",photos:[]};
@@ -3081,7 +3132,7 @@ function genText(rec){
   fireLines.forEach(function(x){lines.push(x);});
   lines.push(
     "","四、办理出入证：");
-  rec.passes.forEach(function(x){var exp=x.expireDate||x.cancelDate;lines.push(x.unit+"："+x.count+"张"+(x.who?"，办理人（持证人）："+x.who:"")+"，"+(exp?"到期时间："+exp:"到期时间未填"));});
+  rec.passes.forEach(function(x){var exp=x.expireDate||x.cancelDate;lines.push(x.unit+"："+x.count+"张"+(x.who?"，办理人（持证人）："+x.who:"")+"，"+(exp?"到期时间："+exp:"到期时间未填")+(x.passId?"，已云端登记（编号尾号"+x.passId.slice(-6)+"）":"")+(x.revoked?"，已作废":""));});
   return lines.join("\n");
 }
 function api(path,opts){
@@ -3467,11 +3518,44 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 function esc2(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function todayStr(){var d=new Date();function p(n){return (n<10?"0":"")+n;}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
 window.passVerifyState=function(exp,today){if(!exp)return "none";return (today||todayStr())<=exp?"valid":"expired";};
-window.passQRUrl=function(unit,who,exp){
-  return "https://xunshijilu.pages.dev/?pass="+[unit,who,exp].map(encodeURIComponent).join("|");
+window.passQRUrl=function(id){
+  return "https://xunshijilu.pages.dev/?passid="+encodeURIComponent(id);
 };
-window.showPassQR=function(unit,who,exp){
-  var url=window.passQRUrl(unit,who,exp);
+window.teamCodeSaved=function(){try{return localStorage.getItem("patrol-team-code")||"";}catch(e){return "";}};
+window.passApi=function(path,opts){
+  opts=opts||{};opts.headers=Object.assign({"content-type":"application/json","x-team-code":window.teamCodeSaved()},opts.headers||{});
+  return fetch(path,opts).then(function(r){return r.json().then(function(j){
+    if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;});});
+};
+window.registerPass=function(d){
+  var body=d.id?{action:"update",id:d.id,unit:d.unit,who:d.who,expireDate:d.expireDate,photo:d.photo||""}
+               :{action:"create",unit:d.unit,who:d.who,expireDate:d.expireDate,photo:d.photo||""};
+  return window.passApi("/api/pass",{method:"POST",body:JSON.stringify(body)});
+};
+window.revokePass=function(id){
+  return window.passApi("/api/pass",{method:"POST",body:JSON.stringify({action:"revoke",id:id})});
+};
+window.compressPassPhoto=function(file){
+  return new Promise(function(resolve,reject){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      try{
+        var side=Math.min(img.naturalWidth,img.naturalHeight);
+        var sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;
+        var out=Math.min(480,side);
+        var cv=document.createElement("canvas");cv.width=out;cv.height=out;
+        cv.getContext("2d").drawImage(img,sx,sy,side,side,0,0,out,out);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/jpeg",0.75));
+      }catch(e){URL.revokeObjectURL(url);reject(e);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error("img"));};
+    img.src=url;
+  });
+};
+window.showPassQR=function(rec){
+  var unit=rec.unit,who=rec.who,exp=rec.expireDate;
+  var url=window.passQRUrl(rec.id);
   var q=qrcode(0,"M");q.addData(url);q.make();
   var n=q.getModuleCount(),cell=12,pad=24,qrSize=n*cell;
   var cv=document.createElement("canvas");cv.width=qrSize+pad*2;cv.height=qrSize+pad*2+150;
@@ -3491,7 +3575,7 @@ window.showPassQR=function(unit,who,exp){
     +'<div style="font-size:18px;font-weight:700;margin-bottom:8px">出入证二维码</div>'
     +'<img alt="出入证二维码" style="width:100%;max-width:340px;border:1px solid #ddd" src="'+cv.toDataURL("image/png")+'">'
     +'<div style="font-size:14px;margin:8px 0">'+esc2(unit)+' · 持证人：'+esc2(who)+'<br>到期时间：'+esc2(exp)+'</div>'
-    +'<div style="font-size:13px;color:#666;margin-bottom:10px">长按图片保存，或截图打印贴在出入证上。门岗扫码核对单位、持证人和是否过期；二维码是明文信息核对，防伪靠照片人脸核对。</div>'
+    +'<div style="font-size:13px;color:#666;margin-bottom:10px">已云端登记（编号尾号 '+esc2(String(rec.id).slice(-6))+'），头像已存云端、不在二维码里。长按图片保存，或截图打印贴在出入证上。门岗扫码显示系统头像，核对与持证人本人一致、未过期才放行。</div>'
     +'<button type="button" id="passQrClose" style="background:#1a7f37;color:#fff;border:0;border-radius:8px;padding:12px 28px;font-size:16px">关闭</button></div>';
   document.body.appendChild(m);
   document.getElementById("passQrClose").addEventListener("click",function(){m.remove();});
@@ -3500,32 +3584,48 @@ window.showPassQR=function(unit,who,exp){
 window.parsePassText=function(text){
   if(!text)return null;
   var s=String(text).trim();
+  var mid=/[?&]passid=([A-Za-z0-9_-]{16,64})/.exec(s);
+  if(mid)return {passId:mid[1]};
   var m=/[?&]pass=([^&\s]*)/.exec(s);
   var raw=m?m[1]:s;
   if(raw.indexOf("|")<0)return null;
   var parts=raw.split("|").map(function(x){try{return decodeURIComponent(x);}catch(e){return x;}});
   if(parts.length<3)return null;
-  return {unit:parts[0]||"",who:parts[1]||"",exp:parts[2]||""};
+  return {legacy:true,unit:parts[0]||"",who:parts[1]||"",exp:parts[2]||""};
 };
-window.showPassVerifyCard=function(unit,who,exp,closeable){
-  var st=window.passVerifyState(exp);
+window.showPassVerifyCard=function(unit,who,exp,closeable,opts){
+  opts=opts||{};
+  var st=opts.state||window.passVerifyState(exp);
   var ok=st==="valid";
-  var title=ok?"未过期 · 可以进":(st==="expired"?"已过期 · 不可进":"未填到期时间 · 不可进，请核对");
-  var bg=ok?"#1a7f37":"#c0392b";
+  var title=ok?"未过期 · 可以进":
+    (st==="expired"?"已过期 · 不可进":
+    (st==="revoked"?"已作废 · 不可进":
+    (st==="notfound"?"查不到登记 · 不可进":
+    (st==="loading"?"正在查云端登记…":"未填到期时间 · 不可进，请核对"))));
+  var bg=ok?"#1a7f37":(st==="loading"?"#2456a6":"#c0392b");
   var old=document.getElementById("passVerifyCard");if(old)old.remove();
   var card=document.createElement("div");card.id="passVerifyCard";
   card.style.cssText="position:fixed;inset:0;background:#f4f6f4;z-index:10001;overflow:auto;padding:20px 14px;font-family:sans-serif";
   var foot=closeable
     ?'<button type="button" id="passVerifyClose" style="display:block;width:100%;text-align:center;background:#2456a6;color:#fff;border:0;border-radius:10px;padding:14px;font-size:17px">关闭</button>'
     :'<a href="https://xunshijilu.pages.dev/" style="display:block;text-align:center;background:#2456a6;color:#fff;text-decoration:none;border-radius:10px;padding:14px;font-size:17px">打开巡视页</a>';
+  var photoHtml=opts.photo
+    ?'<div style="text-align:center;padding:18px 20px 0"><img alt="系统登记头像" src="'+opts.photo+'" style="width:220px;height:220px;max-width:72vw;object-fit:cover;border-radius:16px;border:3px solid '+bg+'"><div style="font-size:14px;color:#666;margin-top:6px">系统登记头像</div></div>'
+    :(st==="loading"?"":'<div style="text-align:center;padding:18px 20px 0;font-size:15px;color:#c0392b">无系统头像</div>');
+  var legacyHtml=opts.legacy
+    ?'<div style="background:#fff3cd;color:#7a5b00;text-align:center;padding:12px;font-size:16px;font-weight:700">旧码：请换新证（新证带头像云端登记）</div>':"";
+  var note=opts.legacy
+    ?"这是旧版明文二维码，没有云端登记和系统头像。请核对证面信息，并通知持证人换新证。"
+    :"请核对系统头像与持证人本人一致：头像不符，拒绝入内。单位、持证人、到期时间与证面不一致，拒绝入内。";
   card.innerHTML='<div style="max-width:460px;margin:24px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.15)">'
     +'<div style="background:'+bg+';color:#fff;text-align:center;padding:26px 12px"><div style="font-size:15px;opacity:.9">出入证扫码核对</div>'
     +'<div style="font-size:34px;font-weight:800;margin-top:6px">'+title+'</div></div>'
+    +legacyHtml+photoHtml
     +'<div style="padding:20px;font-size:19px;line-height:2">'
     +'<div>单位：<b>'+esc2(unit||"未填")+'</b></div>'
     +'<div>持证人：<b>'+esc2(who||"未填")+'</b></div>'
     +'<div>到期时间：<b>'+esc2(exp||"未填")+'</b></div>'
-    +'<div style="font-size:14px;color:#666;line-height:1.6;margin-top:8px">请核对持证人本人与证件照片一致；二维码是明文信息核对，防伪靠照片人脸核对。</div>'
+    +'<div style="font-size:15px;color:#c0392b;font-weight:700;line-height:1.7;margin-top:8px">'+note+'</div>'
     +'</div><div style="padding:0 20px 22px">'+foot+'</div></div>';
   document.body.appendChild(card);
   if(closeable){
@@ -3533,10 +3633,29 @@ window.showPassVerifyCard=function(unit,who,exp,closeable){
   }
   return st;
 };
+window.verifyPassById=function(id,closeable){
+  window.showPassVerifyCard("","","",closeable,{state:"loading"});
+  return fetch("/api/pass?id="+encodeURIComponent(id)).then(function(r){
+    return r.json().then(function(j){return{status:r.status,j:j};});
+  }).then(function(x){
+    var j=x.j||{};
+    if(!j.found){
+      window.showPassVerifyCard("","","",closeable,{state:"notfound"});
+      return "notfound";
+    }
+    var st=j.revoked?"revoked":window.passVerifyState(j.expireDate);
+    window.showPassVerifyCard(j.unit,j.who,j.expireDate,closeable,{state:st,photo:j.photo||""});
+    return st;
+  }).catch(function(){
+    window.showPassVerifyCard("","","",closeable,{state:"notfound"});
+    return "notfound";
+  });
+};
 function showVerify(){
   var info=window.parsePassText(location.search);
   if(!info)return;
-  window.showPassVerifyCard(info.unit,info.who,info.exp,false);
+  if(info.passId){window.verifyPassById(info.passId,false);return;}
+  window.showPassVerifyCard(info.unit,info.who,info.exp,false,{legacy:true});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",showVerify);else showVerify();
 })();
@@ -13692,7 +13811,8 @@ function openScanner(){
     var info=window.parsePassText(code.data);
     if(!info){msg.textContent="这不是出入证二维码，请对准证上的二维码再扫。";return;}
     close();
-    window.showPassVerifyCard(info.unit,info.who,info.exp,true);
+    if(info.passId)window.verifyPassById(info.passId,true);
+    else window.showPassVerifyCard(info.unit,info.who,info.exp,true,{legacy:true});
   }
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})
     .then(function(s){
