@@ -24,7 +24,7 @@ function cleanRecord(r){
     carry:!!(v&&v.carry)
   })).filter(v=>v.unit||v.host);
   const passes=(Array.isArray(r.passes)?r.passes:[]).slice(0,50).map(p=>({
-    unit:str(p&&p.unit,40),who:str(p&&p.who,40),
+    unit:str(p&&p.unit,40),who:str(p&&p.who,40),reason:str(p&&p.reason,60),
     count:Math.min(500,Math.max(0,parseInt(p&&p.count)||0)),
     expireDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
     cancelDate:validDate(p&&(p.expireDate||p.cancelDate))?(p.expireDate||p.cancelDate):"",
@@ -58,13 +58,14 @@ function cleanRecord(r){
 }
 async function loadDict(env){
   try{const v=await env.PATROL_KV.get("handover:dict");if(v)return JSON.parse(v);}catch(e){}
-  return{units:[],hosts:[],passNames:[],certTypes:[],visitorNames:[],visitorMatters:[],fireApplicants:[],fireDepts:[],fireLeaders:[],fireExecutors:[],fireSecurityLeads:[]};
+  return{units:[],hosts:[],passNames:[],passReasons:[],certTypes:[],visitorNames:[],visitorMatters:[],fireApplicants:[],fireDepts:[],fireLeaders:[],fireExecutors:[],fireSecurityLeads:[]};
 }
 function mergeDict(dict,rec){
   const add=(arr,vals)=>{const s=new Set(arr||[]);vals.forEach(v=>{if(v)s.add(v);});return Array.from(s).slice(-300);};
   dict.units=add(dict.units,[].concat(rec.visitors.map(v=>v.unit),rec.passes.map(p=>p.unit)));
   dict.hosts=add(dict.hosts,rec.visitors.map(v=>v.host));
   dict.passNames=add(dict.passNames,rec.passes.map(p=>p.who));
+  dict.passReasons=add(dict.passReasons||[],rec.passes.map(p=>p.reason));
   dict.certTypes=add(dict.certTypes,rec.passes.map(p=>p.certType).filter(t=>t&&t!=="无"));
   dict.visitorNames=add(dict.visitorNames,rec.visitors.map(v=>v.name));
   dict.visitorMatters=add(dict.visitorMatters,rec.visitors.map(v=>v.matter));

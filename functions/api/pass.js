@@ -32,7 +32,7 @@ function cleanPhoto(p, max) {
 function publicRec(id, r) {
   return {
     ok: true, found: true, id: id,
-    unit: r.unit || "", who: r.who || "", expireDate: r.expireDate || "",
+    unit: r.unit || "", who: r.who || "", reason: r.reason || "", expireDate: r.expireDate || "",
     photo: r.photo || "",
     certType: r.certType || "", certExpireDate: r.certExpireDate || "", certPhoto: r.certPhoto || "",
     revoked: !!r.revoked,
@@ -47,7 +47,7 @@ async function loadPass(env, id) {
 
 
 function indexEntry(id, r) {
-  return { id: id, unit: r.unit || "", who: r.who || "", expireDate: r.expireDate || "",
+  return { id: id, unit: r.unit || "", who: r.who || "", reason: r.reason || "", expireDate: r.expireDate || "",
     certType: r.certType || "无", certExpireDate: r.certExpireDate || "",
     revoked: !!r.revoked, createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0 };
 }
@@ -127,7 +127,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (action === "create" || action === "update") {
-    const unit = str(data.unit, 60), who = str(data.who, 40), exp = str(data.expireDate, 10);
+    const unit = str(data.unit, 60), who = str(data.who, 40), reason = str(data.reason, 60), exp = str(data.expireDate, 10);
     if (!unit || !who || !validDate(exp)) return json({ error: "请填全：单位、持证人、到期时间" }, 400);
     const photo = cleanPhoto(data.photo);
     if (data.photo && !photo) return json({ error: "头像照片不合格，请重新拍" }, 400);
@@ -145,7 +145,7 @@ export async function onRequestPost({ request, env }) {
       const rec = await loadPass(env, id);
       if (!rec) return json({ ok: false, found: false, error: "查不到这张出入证登记" }, 404);
       if (rec.revoked) return json({ error: "这张出入证已作废，请重新生成新证" }, 400);
-      rec.unit = unit; rec.who = who; rec.expireDate = exp;
+      rec.unit = unit; rec.who = who; rec.reason = reason || rec.reason || ""; rec.expireDate = exp;
       if (photo) rec.photo = photo;
       if (!rec.photo) return json({ error: "请拍持证人头像" }, 400);
       if (hasCert) {
@@ -165,7 +165,7 @@ export async function onRequestPost({ request, env }) {
     if (hasCert && !certPhoto) return json({ error: "请导入资格证照片" }, 400);
     const id = newId();
     const rec = {
-      unit: unit, who: who, expireDate: exp, photo: photo,
+      unit: unit, who: who, reason: reason, expireDate: exp, photo: photo,
       certType: certType, certExpireDate: certExpireDate, certPhoto: certPhoto,
       revoked: false, createdAt: Date.now(), updatedAt: Date.now(), revokedAt: 0
     };
