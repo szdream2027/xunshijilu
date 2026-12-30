@@ -10,10 +10,11 @@ function strArr(x,n,len){return (Array.isArray(x)?x:[]).map(v=>str(v,len||40)).f
 function keyOf(date,shift){return "handover:"+date+":"+shift;}
 function validDate(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||"");}
 function prevShift(date,shift){
-  const i=SHIFTS.indexOf(shift);
-  if(i>0)return{date:date,shift:SHIFTS[i-1]};
+  /* 实际顺序：夜班00-08→白班08-16→中班16-24→次日夜班 */
+  if(shift==="白班")return{date:date,shift:"夜班"};
+  if(shift==="中班")return{date:date,shift:"白班"};
   const d=new Date(date+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);
-  return{date:d.toISOString().slice(0,10),shift:"夜班"};
+  return{date:d.toISOString().slice(0,10),shift:"中班"};
 }
 function cleanRecord(r){
   r=r||{};

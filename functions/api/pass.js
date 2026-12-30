@@ -1,6 +1,7 @@
 // 出入证云端登记：制作时拍持证人头像，单位/持证人/到期时间/头像/特种作业资格证（种类/有效期/照片）存 Cloudflare KV（PATROL_KV，键 pass:<随机编号>）。
 // 二维码只带随机编号 https://xunshijilu.pages.dev/?passid=编号，头像不进二维码。
 // 写入/更新/作废须队内口令（请求头 x-team-code）；扫码读取凭随机编号（不可猜），不需口令，微信扫一扫也能看。
+// 台账索引键 pass:index：登记/更新/作废时同步写入，GET /api/pass?list=1（须队内口令）返回全部台账；旧登记不在索引时自动扫描补入。
 // 部署位置：functions/api/pass.js
 const TTL = 2 * 365 * 24 * 3600; // 保留2年，与交接班记录一致
 function json(o, s) {
@@ -44,10 +45,57 @@ async function loadPass(env, id) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 
-// 扫码读取：GET /api/pass?id=编号
+
+function indexEntry(id, r) {
+  return { id: id, unit: r.unit || "", who: r.who || "", expireDate: r.expireDate || "",
+    certType: r.certType || "无", certExpireDate: r.certExpireDate || "",
+    revoked: !!r.revoked, createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0 };
+}
+async function loadIndex(env) {
+  const raw = await env.PATROL_KV.get("pass:index");
+  if (!raw) return [];
+  try { const a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+async function saveIndex(env, list) {
+  await env.PATROL_KV.put("pass:index", JSON.stringify(list), { expirationTtl: TTL });
+}
+async function upsertIndex(env, id, rec) {
+  const list = await loadIndex(env);
+  const e = indexEntry(id, rec);
+  const i = list.findIndex(x => x && x.id === id);
+  if (i >= 0) list[i] = e; else list.push(e);
+  await saveIndex(env, list);
+}
+// 台账列表：索引为准，扫描 pass: 键把索引外的旧登记补进来（现有登记一并进台账）
+async function ledgerList(env) {
+  let list = await loadIndex(env);
+  const known = new Set(list.map(x => x && x.id));
+  let changed = false, cursor = undefined;
+  try {
+    do {
+      const page = await env.PATROL_KV.list({ prefix: "pass:", cursor: cursor });
+      for (const k of page.keys) {
+        const id = k.name.slice(5);
+        if (id === "index" || known.has(id) || !validId(id)) continue;
+        const rec = await loadPass(env, id);
+        if (rec) { list.push(indexEntry(id, rec)); known.add(id); changed = true; }
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  } catch (e) { /* KV list 不可用时只返回索引 */ }
+  if (changed) await saveIndex(env, list);
+  list.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  return list;
+}
+
+// 扫码读取：GET /api/pass?id=编号；台账：GET /api/pass?list=1（须队内口令）
 export async function onRequestGet({ request, env }) {
   if (!env.PATROL_KV) return json({ error: "存储未绑定" }, 503);
   const u = new URL(request.url);
+  if (u.searchParams.get("list")) {
+    if (!auth(request, env)) return json({ error: "口令不对" }, 401);
+    return json({ ok: true, passes: await ledgerList(env) });
+  }
   const id = u.searchParams.get("id") || "";
   if (!validId(id)) return json({ ok: false, found: false, error: "编号不对" }, 400);
   const rec = await loadPass(env, id);
@@ -74,6 +122,7 @@ export async function onRequestPost({ request, env }) {
     rec.revokedAt = Date.now();
     rec.updatedAt = Date.now();
     await env.PATROL_KV.put("pass:" + id, JSON.stringify(rec), { expirationTtl: TTL });
+    await upsertIndex(env, id, rec);
     return json(publicRec(id, rec));
   }
 
@@ -108,6 +157,7 @@ export async function onRequestPost({ request, env }) {
       }
       rec.updatedAt = Date.now();
       await env.PATROL_KV.put("pass:" + id, JSON.stringify(rec), { expirationTtl: TTL });
+      await upsertIndex(env, id, rec);
       return json(publicRec(id, rec));
     }
 
@@ -120,6 +170,7 @@ export async function onRequestPost({ request, env }) {
       revoked: false, createdAt: Date.now(), updatedAt: Date.now(), revokedAt: 0
     };
     await env.PATROL_KV.put("pass:" + id, JSON.stringify(rec), { expirationTtl: TTL });
+    await upsertIndex(env, id, rec);
     return json(publicRec(id, rec));
   }
 
