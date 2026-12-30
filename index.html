@@ -914,6 +914,12 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div style="font-size:13px;color:#666;margin-top:4px">点语音按钮说话，自动转成文字加到框里，之后可手写修改；浏览器不支持语音时，用手机键盘上的话筒键听写。</div>
 <h4>四、办理出入证（单位、办理人先手写，后自动保存下拉；拍持证人头像、填到期时间，有特种作业资格证的填种类和有效期并导入资格证照片，点「生成二维码」存云端登记，打印贴在证上）</h4><div style="font-size:13px;color:#666;margin-bottom:6px">说明：二维码只带随机编号，头像、到期时间和资格证信息存云端。门岗扫码显示系统头像和资格证，核对与持证人本人一致、未过期才放行；头像不符拒绝入内。没有资格证选「无」，不用填有效期、不用导入照片。丢证点「作废此证」，作废后扫码红灯。</div><div id="hoPasses"></div>
 <button type="button" id="hoAddPass">＋ 新增出入证</button>
+<div id="passLedger" style="margin-top:14px;border:1px solid #9db98a;border-radius:10px;padding:10px;background:#f7fbf2">
+<div style="font-size:16px;font-weight:bold;color:#375623">出入证台账（云端固定记录）</div>
+<div style="font-size:13px;color:#666;margin:4px 0 8px">2027年1月1日起正式使用。录入登记后固定存云端，换手机、关机、换班都还在；打开交接班自动加载全部已登记出入证。</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="passLedgerSearch" placeholder="搜索姓名或单位" style="flex:1;min-width:160px"><button type="button" id="passLedgerRefresh">刷新台账</button></div>
+<div id="passLedgerList" style="margin-top:8px;font-size:14px;color:#333">台账加载中…</div>
+</div>
 <h4>五、交班与接班签字（手指手写）</h4>
 <div class="hrow"><div><label>交班人签字</label><canvas id="hoSigOut" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigOutClear">清除重签</button></div>
 <div><label>接班人签字</label><canvas id="hoSigIn" width="600" height="220" style="width:100%;height:110px;border:1px solid #999;border-radius:8px;background:#fff;touch-action:none"></canvas><button type="button" id="hoSigInClear">清除重签</button></div></div>
@@ -948,7 +954,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261251</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261252</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3086,7 +3092,7 @@ function passRow(p){
     if(!code()){alert("请先在上方云端分工处输入并保存队内口令，再生成二维码。");return;}
     var btn=this;btn.disabled=true;btn.textContent="正在存云端…";
     window.registerPass({id:d._passId,unit:unit,who:who,expireDate:exp,photo:d._photo,certType:cert.type||"无",certExpireDate:cert.type&&cert.type!=="无"?cert.expire:"",certPhoto:cert.type&&cert.type!=="无"?d._certPhoto:""}).then(function(rec){
-      d._passId=rec.id;d._revoked=false;
+      d._passId=rec.id;d._revoked=false;if(window.loadPassLedger)window.loadPassLedger();
       if(rec.photo){d._photo=rec.photo;showPhoto(rec.photo);}
       if(rec.certPhoto){d._certPhoto=rec.certPhoto;showCertPhoto(rec.certPhoto);}
       refreshStatus();
@@ -3101,7 +3107,7 @@ function passRow(p){
     var who=d.querySelector(".p-who").value.trim();
     if(!confirm("确认作废"+(who?"「"+who+"」":"这张")+"出入证？作废后扫码红灯不可进，不能恢复，只能重新办证。"))return;
     var btn=this;btn.disabled=true;
-    window.revokePass(d._passId).then(function(){
+    window.revokePass(d._passId).then(function(){if(window.loadPassLedger)window.loadPassLedger();
       d._revoked=true;refreshStatus();alert("已作废。队员扫这张证会显示红灯不可进。");
     }).catch(function(e){alert("作废失败："+e.message);})
     .then(function(){btn.disabled=false;});
@@ -3246,7 +3252,7 @@ $("handoverToggle").addEventListener("click",function(){
   var open=p.style.display!=="block";
   p.style.display=open?"block":"none";
   this.textContent=open?"交接班记录（点开收起）":"交接班记录（点开填写）";
-  if(open)load();
+  if(open){load();if(window.loadPassLedger)window.loadPassLedger();}
 });
 $("hoDate").addEventListener("change",load);
 $("hoShift").addEventListener("change",load);
@@ -3582,6 +3588,48 @@ window.registerPass=function(d){
 window.revokePass=function(id){
   return window.passApi("/api/pass",{method:"POST",body:JSON.stringify({action:"revoke",id:id})});
 };
+window.passLedgerData=[];
+window.passLedgerStatus=function(e){
+  if(e.revoked)return {t:"已作废",c:"#c0392b"};
+  var st=window.passVerifyState(e.expireDate);
+  if(st==="expired")return {t:"已过期",c:"#c0392b"};
+  if(st==="none")return {t:"到期未填",c:"#c0392b"};
+  return {t:"有效",c:"#1a7f37"};
+};
+window.renderPassLedger=function(){
+  var box=document.getElementById("passLedgerList");if(!box)return;
+  var q=((document.getElementById("passLedgerSearch")||{}).value||"").trim();
+  var list=window.passLedgerData.filter(function(e){return !q||(e.who||"").indexOf(q)>=0||(e.unit||"").indexOf(q)>=0;});
+  function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  if(!window.passLedgerData.length){box.innerHTML="暂无已登记出入证。办证登记后自动进台账。";return;}
+  if(!list.length){box.innerHTML="没有搜到「"+esc(q)+"」的出入证。";return;}
+  box.innerHTML=list.map(function(e){
+    var st=window.passLedgerStatus(e);
+    var cert=e.certType&&e.certType!=="无"?(" · 资格证："+esc(e.certType)+(e.certExpireDate?"（有效期 "+esc(e.certExpireDate)+"）":"")):" · 资格证：无";
+    var btn=e.revoked?"":'<button type="button" class="passLedgerRevoke" data-id="'+esc(e.id)+'" data-who="'+esc(e.who)+'" style="background:#c0392b;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:14px">作废</button>';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #dde8d2;padding:8px 2px"><div><b>'+esc(e.who||"未填")+'</b> · '+esc(e.unit||"未填")+'<br><span style="color:#666">到期 '+esc(e.expireDate||"未填")+cert+' · 编号尾号 '+esc(String(e.id).slice(-6))+'</span></div><div style="text-align:right;white-space:nowrap"><span style="color:'+st.c+';font-weight:bold">'+st.t+'</span><br>'+btn+'</div></div>';
+  }).join("");
+  box.querySelectorAll(".passLedgerRevoke").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(!confirm("确认作废「"+b.dataset.who+"」的出入证？作废后扫码红灯不可进，不能恢复。"))return;
+      window.revokePass(b.dataset.id).then(function(){window.loadPassLedger();}).catch(function(err){alert("作废失败："+err.message);});
+    });
+  });
+};
+window.loadPassLedger=function(){
+  var box=document.getElementById("passLedgerList");if(!box)return Promise.resolve();
+  if(!window.teamCodeSaved()){box.innerHTML="请先在上方云端分工处输入并保存队内口令，台账自动加载。";return Promise.resolve();}
+  return window.passApi("/api/pass?list=1").then(function(j){
+    window.passLedgerData=j.passes||[];window.renderPassLedger();
+  }).catch(function(e){box.innerHTML="台账加载失败："+e.message+"。请确认口令已保存、网络正常，点「刷新台账」重试。";});
+};
+(function(){
+  var inp=document.getElementById("passLedgerSearch");
+  if(inp)inp.addEventListener("input",window.renderPassLedger);
+  var btn=document.getElementById("passLedgerRefresh");
+  if(btn)btn.addEventListener("click",window.loadPassLedger);
+  if(window.teamCodeSaved())window.loadPassLedger();
+})();
 window.compressPassPhoto=function(file){
   return new Promise(function(resolve,reject){
     var url=URL.createObjectURL(file),img=new Image();
