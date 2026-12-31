@@ -926,7 +926,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div id="hoMsg"></div>
 <button type="button" class="main" id="hoSave">保存交接班记录</button>
 <div id="hoOut">
-<button type="button" class="main" id="hoExport" style="width:100%;margin-top:6px">导出交接班记录（发群并存座机）</button><button type="button" id="hoPdf" style="width:100%;margin-top:6px;background:#f3f3f3;color:#555;font-size:14px">生成PDF文档（次要，微信打开空白时不要发PDF）</button><div id="hoPdfPreview" style="margin-top:10px"></div></div>
+<button type="button" class="main" id="hoPdf" style="width:100%;margin-top:6px">导出PDF交接班记录（发群并存座机）</button><button type="button" id="hoExport" style="width:100%;margin-top:6px;background:#f3f3f3;color:#555;font-size:14px">导出网页文件（备用）</button><div id="hoPdfPreview" style="margin-top:10px"></div></div>
 </div>
 
 <button class="otToggle" id="overtimeToggle" type="button">加班（队长统计填写）</button>
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261257</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261258</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3802,7 +3802,7 @@ $("hoSave").addEventListener("click",function(){
   .then(function(j){
     applyDict(j.dict);
     $("hoOut").style.display="block";
-    msg("已保存到云端。点下面绿色按钮导出交接班记录，发群并存座机。");
+    msg("已保存到云端。点下面绿色按钮导出PDF交接班记录，发群并存座机。");
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
 });
@@ -3883,7 +3883,7 @@ $("hoPdf").addEventListener("click",function(){
     function push(x){var u=(typeof x==="string")?enc.encode(x):x;parts.push(u);pos+=u.length;}
     function obj(n){offsets[n]=pos;push(n+" 0 obj\n");}
     var n=jpegs.length,total=3+n*3;
-    push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
+    push("%PDF-1.4\n%handover\n");
     obj(1);push("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
     obj(2);var kids=[];for(var i=0;i<n;i++)kids.push((3+i*3)+" 0 R");
     push("<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>\nendobj\n");
@@ -3905,7 +3905,7 @@ $("hoPdf").addEventListener("click",function(){
   Promise.all([Promise.all(fireEntriesOf(rec).map(function(e){return Promise.all(e.photos.map(loadImg));})),loadImg(rec.sigOut),loadImg(rec.sigIn)])
   .then(function(r){
     var fireGroups=(r[0]||[]).map(function(g){return (g||[]).filter(Boolean);}),sigOutImg=r[1],sigInImg=r[2];
-    var W=794,PAD=57,CW=W-PAD*2,SCALE=2;
+    var W=794,PAD=57,CW=W-PAD*2,SCALE=1.5;
     var meas=document.createElement("canvas").getContext("2d");
     var FONT="16px 'Microsoft YaHei','PingFang SC',sans-serif";
     meas.font=FONT;
@@ -3963,14 +3963,12 @@ $("hoPdf").addEventListener("click",function(){
         var c2=document.createElement("canvas");c2.width=W;c2.height=PAGE_H;var x2=c2.getContext("2d");
         x2.fillStyle="#fff";x2.fillRect(0,0,W,PAGE_H);x2.fillStyle="#000";var y2=TOP;
         page.forEach(function(it){it.draw(x2,y2);y2+=it.h;});c=c2; }
-      return {data:c.toDataURL("image/jpeg",0.92).split(",")[1],w:c.width,h:c.height,url:c.toDataURL("image/jpeg",0.85)};
+      var u=c.toDataURL("image/jpeg",0.85);return {data:u.split(",")[1],w:c.width,h:c.height,url:u};
     });
-    var pdf=new window.jspdf.jsPDF("p","mm","a4");
-    jpegs.forEach(function(j,i){ if(i>0)pdf.addPage(); pdf.addImage(j.url,"JPEG",0,0,210,297); });
-    var blob=pdf.output("blob");
+    var blob=buildPdfBlob(jpegs);
     if(!blob.size)throw new Error("PDF为空");
     var url=URL.createObjectURL(blob);
-    pdf.save(fname);
+    var a=document.createElement("a");a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
     var box=$("hoPdfPreview");
     box.innerHTML="<div style='font-weight:700;margin:6px 0'>PDF预览（共"+jpegs.length+"页，先确认有正文再发）：</div>"+
       jpegs.map(function(j,i){return "<img src='"+j.url+"' alt='交接班记录第"+(i+1)+"页' style='width:100%;border:1px solid #999;margin-bottom:8px'>";}).join("")+
