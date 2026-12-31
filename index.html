@@ -926,7 +926,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div id="hoMsg"></div>
 <button type="button" class="main" id="hoSave">保存交接班记录</button>
 <div id="hoOut">
-<button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button><div id="hoPdfPreview" style="margin-top:10px"></div></div>
+<button type="button" class="main" id="hoExport" style="width:100%;margin-top:6px">导出交接班记录（发群并存座机）</button><button type="button" id="hoPdf" style="width:100%;margin-top:6px;background:#f3f3f3;color:#555;font-size:14px">生成PDF文档（次要，微信打开空白时不要发PDF）</button><div id="hoPdfPreview" style="margin-top:10px"></div></div>
 </div>
 
 <button class="otToggle" id="overtimeToggle" type="button">加班（队长统计填写）</button>
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261256</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261257</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3752,7 +3752,7 @@ function fireRow(e){
       var c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       d._photos.push(c.toDataURL("image/jpeg",0.72));firePhotoShow(d);
-      msg("工作票照片已添加，本张共 "+d._photos.length+" 张。还可点绿色按钮再拍一张，保存后随记录存云端并进PDF。");
+      msg("工作票照片已添加，本张共 "+d._photos.length+" 张。还可点绿色按钮再拍一张，保存后随记录存云端并进导出文件。");
     };img.src=URL.createObjectURL(f);
   });
   $("hoFireEntries").appendChild(d);
@@ -3802,7 +3802,7 @@ $("hoSave").addEventListener("click",function(){
   .then(function(j){
     applyDict(j.dict);
     $("hoOut").style.display="block";
-    msg("已保存到云端。点下面按钮生成PDF文档，发群并存座机。");
+    msg("已保存到云端。点下面绿色按钮导出交接班记录，发群并存座机。");
     $("hoOut").scrollIntoView({behavior:"smooth"});
   }).catch(function(e){msg("保存失败："+e.message+"。记录未保存，请检查口令和网络后重试。");});
 });
@@ -3812,6 +3812,52 @@ function sigHtml(rec){
   return "<div style='margin-top:36px;display:flex;justify-content:space-between'>"+one("交班人",rec.sigOut)+one("接班人",rec.sigIn)+"</div>";
 }
 function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+
+/* 交接班导出改巡视同款自包含HTML文件：微信打开能看，座机存档可打印；PDF在微信打开空白，降为次要 */
+function buildHandoverHtml(rec,date,shift){
+  var text=genText(rec);
+  var title=date+" "+shift+"交接班记录";
+  var fireHtml=fireEntriesOf(rec).map(function(e,ei){
+    return e.photos.length?"<div class='fire'><b>第"+(ei+1)+"张动火工作票照片（共"+e.photos.length+"张）：</b>"+
+      e.photos.map(function(src,i){return "<div class='phcap'>照片第"+(i+1)+"张</div><img class='ph' src='"+src+"' alt='第"+(ei+1)+"张动火工作票照片第"+(i+1)+"张'>";}).join("")+"</div>":"";
+  }).join("");
+  return "<!doctype html>\n<html lang='zh-CN'><head><meta charset='utf-8'>"+
+    "<meta name='viewport' content='width=device-width, initial-scale=1'>"+
+    "<title>安保消防队"+esc(title)+"</title>"+
+    "<style>@page{size:A4;margin:15mm}"+
+    "body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;margin:0 auto;max-width:794px;padding:24px 28px;box-sizing:border-box;color:#111;background:#fff;font-size:16px;line-height:1.9}"+
+    "h1{text-align:center;font-size:23px;margin:0 0 18px}"+
+    ".body{white-space:normal;word-break:break-word;overflow-wrap:anywhere}"+
+    ".fire{margin-top:20px}.phcap{margin-top:12px}img.ph{width:100%;height:auto;display:block;border:1px solid #bbb;box-sizing:border-box}"+
+    ".sig{margin-top:40px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.sig img{width:180px;height:66px;vertical-align:middle}"+
+    ".foot{margin-top:28px;font-size:13px;color:#777}"+
+    ".printbtn{display:block;margin:24px auto 0;padding:12px 28px;font-size:16px;background:#375623;color:#fff;border:0;border-radius:10px;cursor:pointer}"+
+    "@media print{.printbtn{display:none}body{max-width:none;padding:0}}"+
+    "</style></head><body>"+
+    "<h1>安保消防队交接班记录</h1>"+
+    "<div class='body'>"+esc(text).replace(/\n/g,"<br>")+"</div>"+
+    fireHtml+
+    "<div class='sig'><span>交班人签名："+(rec.sigOut?"<img src='"+rec.sigOut+"' alt='交班人签名'>":"＿＿＿＿＿＿")+"</span>"+
+    "<span>接班人签名："+(rec.sigIn?"<img src='"+rec.sigIn+"' alt='接班人签名'>":"＿＿＿＿＿＿")+"</span></div>"+
+    "<div class='foot'>本记录由巡视页交接班记录导出，正文、动火工作票照片与交接班签名均包含在本文件内。</div>"+
+    "<button class='printbtn' onclick='window.print()'>打印 / 另存为PDF</button>"+
+    "</body></html>";
+}
+$("hoExport").addEventListener("click",function(){
+  var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
+  var fname=date+"-"+shift+"-交接班记录.html";
+  var doc=buildHandoverHtml(rec,date,shift);
+  var blob=new Blob([doc],{type:"text/html;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+  var box=$("hoPdfPreview");
+  box.innerHTML="<a href='"+url+"' download='"+fname+"' style='display:block;text-align:center;background:#16a34a;color:#fff;font-weight:700;font-size:17px;padding:13px;border-radius:10px;text-decoration:none;margin:6px 0'>下载交接班记录："+fname+"</a>"+
+    "<div style='font-size:14px;color:#555'>已导出交接班记录文件（和巡视导出同款），下载后发微信群，群里点开就能看；同时存座机「交接班记录」文件夹对应年月子文件夹。没自动下载的点上面绿色按钮下载。</div>";
+  box.scrollIntoView({behavior:"smooth"});
+  msg("交接班记录已导出，下载文件发群并存座机。");
+});
 $("hoPdf").addEventListener("click",function(){
   var rec=collect(),date=$("hoDate").value,shift=$("hoShift").value;
   var fname=date+"-"+shift+"-交接班记录.pdf";
