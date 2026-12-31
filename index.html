@@ -926,7 +926,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div id="hoMsg"></div>
 <button type="button" class="main" id="hoSave">保存交接班记录</button>
 <div id="hoOut">
-<button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button></div>
+<button type="button" id="hoPdf" style="width:100%;margin-top:6px">生成PDF文档（发群并存座机）</button><div id="hoPdfPreview" style="margin-top:10px"></div></div>
 </div>
 
 <button class="otToggle" id="overtimeToggle" type="button">加班（队长统计填写）</button>
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 <div class="otCards" id="atCards"></div>
 </div>
 <button class="otToggle" id="passScanToggle" type="button">扫出入证二维码</button>
-<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261254</div>
+<div style="text-align:center;color:#999;font-size:12px;margin:10px 0 4px">巡视页版本 v20261255</div>
 </section>
 <script>
 /* 轻量版：页面还没下载完时先接住点击，避免首页点不动 */
@@ -3427,10 +3427,36 @@ $("hoPdf").addEventListener("click",function(){
   }
   /* 直接用canvas按A4整页宽排版绘制，不依赖屏幕宽度，避免手机上文字只占左半页 */
   function loadImg(src){return new Promise(function(res){if(!src){res(null);return;}var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=src;});}
-  Promise.all([loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),
-               Promise.all(fireEntriesOf(rec).map(function(e){return Promise.all(e.photos.map(loadImg));})),loadImg(rec.sigOut),loadImg(rec.sigIn)])
+  /* 不再依赖境外CDN的jsPDF（微信/国内网络加载失败或blob下载会出空白文件）：
+     页面内把每页canvas的JPEG直接组装成PDF，并先在页内显示预览图确认有正文再发。 */
+  function buildPdfBlob(jpegs){
+    function b64bytes(b64){var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+    var enc=new TextEncoder(),parts=[],offsets=[],pos=0;
+    function push(x){var u=(typeof x==="string")?enc.encode(x):x;parts.push(u);pos+=u.length;}
+    function obj(n){offsets[n]=pos;push(n+" 0 obj\n");}
+    var n=jpegs.length,total=3+n*3;
+    push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
+    obj(1);push("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+    obj(2);var kids=[];for(var i=0;i<n;i++)kids.push((3+i*3)+" 0 R");
+    push("<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>\nendobj\n");
+    jpegs.forEach(function(j,i){
+      var page=3+i*3,content=page+1,image=page+2;
+      obj(page);push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im"+i+" "+image+" 0 R >> >> /Contents "+content+" 0 R >>\nendobj\n");
+      var stream="q 595.28 0 0 841.89 0 0 cm /Im"+i+" Do Q";
+      obj(content);push("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream\nendobj\n");
+      var bytes=b64bytes(j.data);
+      obj(image);push("<< /Type /XObject /Subtype /Image /Width "+j.w+" /Height "+j.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+bytes.length+" >>\nstream\n");
+      push(bytes);push("\nendstream\nendobj\n");
+    });
+    var xref=pos;
+    push("xref\n0 "+(total+1)+"\n0000000000 65535 f \n");
+    for(var k=1;k<=total;k++)push(String(offsets[k]).padStart(10,"0")+" 00000 n \n");
+    push("trailer\n<< /Size "+(total+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF");
+    return new Blob(parts,{type:"application/pdf"});
+  }
+  Promise.all([Promise.all(fireEntriesOf(rec).map(function(e){return Promise.all(e.photos.map(loadImg));})),loadImg(rec.sigOut),loadImg(rec.sigIn)])
   .then(function(r){
-    var fireGroups=(r[1]||[]).map(function(g){return (g||[]).filter(Boolean);}),sigOutImg=r[2],sigInImg=r[3];
+    var fireGroups=(r[0]||[]).map(function(g){return (g||[]).filter(Boolean);}),sigOutImg=r[1],sigInImg=r[2];
     var W=794,PAD=57,CW=W-PAD*2,SCALE=2;
     var meas=document.createElement("canvas").getContext("2d");
     var FONT="16px 'Microsoft YaHei','PingFang SC',sans-serif";
@@ -3474,19 +3500,33 @@ $("hoPdf").addEventListener("click",function(){
       cur.push(it);used+=it.h;
     });
     if(cur.length)pages.push(cur);
-    var pdf=new window.jspdf.jsPDF("p","mm","a4");
-    pages.forEach(function(page,pi){
+    var jpegs=pages.map(function(page){
       var c=document.createElement("canvas");c.width=W*SCALE;c.height=PAGE_H*SCALE;
       var ctx=c.getContext("2d");ctx.scale(SCALE,SCALE);
       ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,PAGE_H);
       ctx.fillStyle="#000000";ctx.textBaseline="alphabetic";
       var y=TOP;
       page.forEach(function(it){it.draw(ctx,y);y+=it.h;});
-      if(pi>0)pdf.addPage();
-      pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
+      /* 空白自检：抽样像素全白说明绘制失败，降倍率重绘一次 */
+      try{var d=ctx.getImageData(0,0,c.width,Math.min(c.height,400)).data,nonWhite=0;
+        for(var q=0;q<d.length;q+=160){if(d[q]<200||d[q+1]<200||d[q+2]<200)nonWhite++;}
+        if(!nonWhite)throw new Error("blank canvas");
+      }catch(e){ if(String(e.message)!=="blank canvas")throw e;
+        var c2=document.createElement("canvas");c2.width=W;c2.height=PAGE_H;var x2=c2.getContext("2d");
+        x2.fillStyle="#fff";x2.fillRect(0,0,W,PAGE_H);x2.fillStyle="#000";var y2=TOP;
+        page.forEach(function(it){it.draw(x2,y2);y2+=it.h;});c=c2; }
+      return {data:c.toDataURL("image/jpeg",0.92).split(",")[1],w:c.width,h:c.height,url:c.toDataURL("image/jpeg",0.85)};
     });
-    pdf.save(fname);
-    msg("PDF已导出下载："+fname+"。把PDF发到群里，并存门岗座机「交接班记录」文件夹对应年月子文件夹。手机上在下载列表或文件里找，座机浏览器下载后移入存档文件夹。");
+    var blob=buildPdfBlob(jpegs);
+    if(!blob.size)throw new Error("PDF为空");
+    var url=URL.createObjectURL(blob);
+    var box=$("hoPdfPreview");
+    box.innerHTML="<div style='font-weight:700;margin:6px 0'>PDF预览（共"+jpegs.length+"页，先确认有正文再发）：</div>"+
+      jpegs.map(function(j,i){return "<img src='"+j.url+"' alt='交接班记录第"+(i+1)+"页' style='width:100%;border:1px solid #999;margin-bottom:8px'>";}).join("")+
+      "<a href='"+url+"' download='"+fname+"' style='display:block;text-align:center;background:#16a34a;color:#fff;font-weight:700;font-size:17px;padding:13px;border-radius:10px;text-decoration:none;margin:6px 0'>下载PDF："+fname+"</a>"+
+      "<div style='font-size:14px;color:#555'>微信里点下载若打开空白，长按上面预览图保存图片发群，内容一样；座机上点下载后存「交接班记录」文件夹对应年月子文件夹。</div>";
+    box.scrollIntoView({behavior:"smooth"});
+    msg("PDF已生成，共"+jpegs.length+"页，下面预览确认有正文后点绿色按钮下载发群。");
   }).catch(fallback);
 });
 document.querySelectorAll(".hoVoice").forEach(function(btn){
